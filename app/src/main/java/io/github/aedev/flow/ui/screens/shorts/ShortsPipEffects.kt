@@ -36,7 +36,7 @@ internal fun ShortsPipActionEffect(
     val scope = rememberCoroutineScope()
     val inPip by rememberUpdatedState(isInPip)
     val preferences = remember(context) { PlayerPreferences(context) }
-    val shortsPipEnabled by preferences.shortsPipEnabled.collectAsStateWithLifecycle(initialValue = false)
+    val shortsPipEnabled by preferences.shortsPipEnabled.collectAsStateWithLifecycle(initialValue = true)
     val reelPlaying by pool.anyPlaying.collectAsStateWithLifecycle()
     val pipAllowed by rememberUpdatedState(shortsPipEnabled)
     var armed by remember { mutableStateOf(false) }

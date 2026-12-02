@@ -37,7 +37,7 @@ object AiSummary {
                 val text = transcriptText(cues)
                 require(text.length > 200) { "Not enough captions" }
                 val prompt =
-                    "Summarize this YouTube video from its captions. Give a one line TL;DR, then 5 to 8 short bullet points " +
+                    "Summarize this YouTube video from its captions. Always write the answer in English, even if the captions are in another language. Give a one line TL;DR, then 5 to 8 short bullet points " +
                         "with the key ideas in order. Use simple English. Do not invent facts that are not in the captions.\n\n" +
                         "Title: $title\n\nCaptions:\n$text"
                 val body =

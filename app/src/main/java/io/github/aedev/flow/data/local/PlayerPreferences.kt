@@ -4397,7 +4397,7 @@ class PlayerPreferences(
     val shortsPipEnabled: Flow<Boolean> =
         context.playerPreferencesDataStore.data
             .map { preferences ->
-                preferences[Keys.SHORTS_PIP_ENABLED] ?: false
+                preferences[Keys.SHORTS_PIP_ENABLED] ?: true
             }
 
     suspend fun setShortsPipEnabled(enabled: Boolean) {

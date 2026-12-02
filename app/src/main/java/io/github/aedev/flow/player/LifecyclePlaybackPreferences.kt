@@ -19,7 +19,7 @@ data class LifecyclePlaybackSettings(
     val autoPipEnabled: Boolean = false,
     val backgroundPlayEnabled: Boolean = DEFAULT_BACKGROUND_PLAY_ENABLED,
     val shortsBackgroundPlay: Boolean = false,
-    val shortsPipEnabled: Boolean = false,
+    val shortsPipEnabled: Boolean = true,
     val startVideosPaused: Boolean = false,
     val openVideosFullscreen: Boolean = false,
     val keepPlayingAfterSwipe: Boolean = DEFAULT_KEEP_PLAYING_AFTER_SWIPE,

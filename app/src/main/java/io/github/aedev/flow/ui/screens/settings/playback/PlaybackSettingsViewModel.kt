@@ -134,7 +134,7 @@ class PlaybackSettingsViewModel
         val shortsPlaybackMode = preferences.shortsPlaybackMode.asState(ShortsPlaybackModes.LOOP)
         val shortsAutoScrollSeconds = preferences.shortsAutoScrollSeconds.asState(DEFAULT_SHORTS_AUTO_SCROLL)
         val shortsBackgroundPlay = preferences.shortsBackgroundPlay.asState(false)
-        val shortsPip = preferences.shortsPipEnabled.asState(false)
+        val shortsPip = preferences.shortsPipEnabled.asState(true)
         val shortsContinueIntoFeed = preferences.shortsQueueContinuesIntoFeed.asState(true)
 
         val endlessRadio = preferences.musicEndlessRadioEnabled.asState(true)
