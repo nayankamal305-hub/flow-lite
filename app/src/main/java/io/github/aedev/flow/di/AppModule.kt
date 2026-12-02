@@ -76,7 +76,7 @@ object AppModule {
                     .directory(context.cacheDir.resolve(IMAGE_CACHE_DIR).toOkioPath())
                     .apply { if (limit != null) maxSizeBytes(limit) else maxSizePercent(AUTOMATIC_DISK_SHARE) }
                     .build()
-            }.crossfade(false)
+            }.crossfade(true)
             // Low-RAM phones decode opaque images at half the memory, as YouTube does on them.
             .allowRgb565(true)
             .apply { if (BuildConfig.DEBUG) logger(DebugLogger()) }

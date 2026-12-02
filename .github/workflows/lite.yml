@@ -19,7 +19,7 @@ jobs:
         env:
           NIGHTLY_KS_B64: ${{ secrets.NIGHTLY_KS_B64 }}
       - name: Build
-        run: ./gradlew :app:assembleFossNightly --no-daemon --stacktrace
+        run: ./gradlew :app:assembleGithubNightly --no-daemon --stacktrace
         env:
           NIGHTLY_STORE_PASSWORD: ${{ secrets.NIGHTLY_STORE_PASSWORD }}
           NIGHTLY_KEY_ALIAS: lite
