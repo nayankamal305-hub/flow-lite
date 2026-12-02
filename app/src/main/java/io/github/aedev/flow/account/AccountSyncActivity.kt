@@ -30,6 +30,7 @@ class AccountSyncActivity : Activity() {
     private lateinit var signOut: Button
     private lateinit var webContainer: LinearLayout
     private var webView: WebView? = null
+    private lateinit var loginInfo: TextView
     private var syncing = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -72,7 +73,11 @@ class AccountSyncActivity : Activity() {
         panel.addView(syncNow)
         panel.addView(signOut)
         root.addView(ScrollView(this).apply { addView(panel) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        webContainer = LinearLayout(this).apply { visibility = View.GONE }
+        webContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+        }
+        loginInfo = TextView(this).apply { setPadding(pad, pad / 2, pad, pad / 2) }
         root.addView(webContainer, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(root)
         refresh(null)
@@ -94,7 +99,10 @@ class AccountSyncActivity : Activity() {
         webView = wv
         wv.settings.javaScriptEnabled = true
         wv.settings.domStorageEnabled = true
-        wv.settings.userAgentString = wv.settings.userAgentString.replace("; wv", "").replace("Version/4.0 ", "")
+        wv.settings.userAgentString =
+            "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+        CookieManager.getInstance().setAcceptCookie(true)
+        CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true)
         wv.webViewClient =
             object : WebViewClient() {
                 override fun onPageFinished(
@@ -102,14 +110,25 @@ class AccountSyncActivity : Activity() {
                     url: String?,
                 ) {
                     val host = runCatching { android.net.Uri.parse(url).host }.getOrNull() ?: return
-                    if (host.endsWith("youtube.com") && !host.startsWith("accounts")) {
-                        val cookie = CookieManager.getInstance().getCookie("https://www.youtube.com") ?: return
-                        if (cookie.contains("SAPISID=")) finishLogin(cookie)
-                    }
+                    val cookie = CookieManager.getInstance().getCookie("https://www.youtube.com").orEmpty()
+                    val has = cookie.contains("SAPISID=")
+                    loginInfo.text = "Page: $host | signed in cookie: " + if (has) "yes" else "not yet"
+                    if (host.endsWith("youtube.com") && !host.startsWith("accounts") && has) finishLogin(cookie)
                 }
             }
         webContainer.removeAllViews()
-        webContainer.addView(wv, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        loginInfo.text = "Opening Google sign-in..."
+        webContainer.addView(loginInfo)
+        webContainer.addView(
+            Button(this).apply {
+                text = "I am signed in, continue"
+                setOnClickListener {
+                    val c = CookieManager.getInstance().getCookie("https://www.youtube.com").orEmpty()
+                    if (c.contains("SAPISID=")) finishLogin(c) else loginInfo.text = "No sign-in found yet. Finish signing in first."
+                }
+            },
+        )
+        webContainer.addView(wv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         webContainer.visibility = View.VISIBLE
         wv.loadUrl("https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F")
     }

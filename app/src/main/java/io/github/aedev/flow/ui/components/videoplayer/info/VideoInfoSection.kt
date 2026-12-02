@@ -85,6 +85,7 @@ internal fun VideoInfoSection(
     onNoteClick: (() -> Unit)? = null,
     hasNote: Boolean = false,
     onReportAiClick: (() -> Unit)? = null,
+    onSummaryClick: (() -> Unit)? = null,
     isDeviceFile: Boolean = false,
     actions: List<WatchAction> = WatchActionOrder.DEFAULT,
     modifier: Modifier = Modifier,
@@ -317,6 +318,7 @@ internal fun VideoInfoSection(
                 onNoteClick = onNoteClick,
                 hasNote = hasNote,
                 onReportAiClick = onReportAiClick,
+                onSummaryClick = onSummaryClick,
                 contentPadding = PaddingValues(horizontal = InfoPadding),
             )
         }

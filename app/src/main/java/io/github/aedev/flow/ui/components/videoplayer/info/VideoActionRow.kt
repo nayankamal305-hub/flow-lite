@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.StickyNote2
 import androidx.compose.material.icons.filled.ThumbDown
@@ -78,6 +79,7 @@ internal fun VideoActionRow(
     onNoteClick: (() -> Unit)? = null,
     hasNote: Boolean = false,
     onReportAiClick: (() -> Unit)? = null,
+    onSummaryClick: (() -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     // Keyed items keep the first visible button anchored, so a reordered row would open scrolled past its new first button.
@@ -91,13 +93,25 @@ internal fun VideoActionRow(
         items(actions, key = { it.name }) { action ->
             when (action) {
                 WatchAction.LIKE_DISLIKE -> {
-                    SegmentedLikeDislikeButton(
-                        likeState = likeState,
-                        likeCount = likeCount,
-                        dislikeCount = dislikeCount,
-                        onLikeClick = onLikeClick,
-                        onDislikeClick = onDislikeClick,
-                    )
+                    androidx.compose.foundation.layout.Row(
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(ActionSpacing),
+                    ) {
+                        SegmentedLikeDislikeButton(
+                            likeState = likeState,
+                            likeCount = likeCount,
+                            dislikeCount = dislikeCount,
+                            onLikeClick = onLikeClick,
+                            onDislikeClick = onDislikeClick,
+                        )
+                        onSummaryClick?.let {
+                            ActionButton(
+                                icon = Icons.Outlined.AutoAwesome,
+                                label = "Summary",
+                                onClick = it,
+                            )
+                        }
+                    }
                 }
 
                 WatchAction.SAVE -> {
