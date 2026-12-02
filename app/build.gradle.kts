@@ -76,7 +76,7 @@ android {
 
         // Support all architectures for maximum device compatibility
         ndk {
-            abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
+            abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a"))
         }
     }
 
@@ -91,7 +91,7 @@ android {
         abi {
             isEnable = true
             reset()
-            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            include("armeabi-v7a", "arm64-v8a")
             isUniversalApk = true
         }
     }
@@ -187,7 +187,7 @@ android {
             initWith(getByName("release"))
             // PR runs carry the nightly key too, so their own id keeps a test build from installing over a
             // tester's nightly, which the next nightly would then open with an older schema (#1854).
-            applicationIdSuffix = if (providers.gradleProperty("flow.prBuild").isPresent) ".nightly.pr" else ".nightly"
+            applicationIdSuffix = ".lite"
             versionNameSuffix = "-nightly"
             matchingFallbacks += "release"
             buildConfigField("String", "UPDATE_CHANNEL", "\"nightly\"")

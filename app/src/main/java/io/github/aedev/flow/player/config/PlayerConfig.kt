@@ -30,10 +30,10 @@ object PlayerConfig {
     const val LOW_MEMORY_BACK_BUFFER_DURATION_MS = 0
 
     /** The longest max buffer the main player takes, the top of the Custom slider. Bytes stop it sooner. */
-    const val MAX_SAFE_MAIN_BUFFER_MS = 180_000
+    const val MAX_SAFE_MAIN_BUFFER_MS = 45_000
 
     /** Hard runtime cap for main-player min buffer so low-RAM devices do not over-retain media. */
-    const val MAX_SAFE_MAIN_MIN_BUFFER_MS = 20_000
+    const val MAX_SAFE_MAIN_MIN_BUFFER_MS = 12_000
 
     /** Max buffer cap on a device Android flags as low-RAM. */
     const val LOW_MEMORY_MAX_SAFE_MAIN_BUFFER_MS = 18_000
@@ -48,7 +48,7 @@ object PlayerConfig {
 
     /** Target buffer budgets for heaps under 192 MB (or low-RAM devices) and for 192-384 MB heaps. */
     const val LOW_MEMORY_MAIN_TARGET_BUFFER_BYTES = 4 * 1024 * 1024
-    const val MID_MEMORY_MAIN_TARGET_BUFFER_BYTES = 12 * 1024 * 1024
+    const val MID_MEMORY_MAIN_TARGET_BUFFER_BYTES = 10 * 1024 * 1024
 
     /**
      * A max buffer longer than the stock profiles may hold up to this share of the app heap, since

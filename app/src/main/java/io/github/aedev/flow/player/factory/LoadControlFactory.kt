@@ -110,7 +110,7 @@ object LoadControlFactory {
         requestedMaxMs: Int,
     ): VideoBudget {
         val isLowMemoryDevice = DeviceTier.isSmall(memoryClassMb, isLowRamDevice)
-        val isConstrainedHeap = isLowMemoryDevice || memoryClassMb <= 384
+        val isConstrainedHeap = true
         val tierBytes =
             when {
                 isLowMemoryDevice -> PlayerConfig.LOW_MEMORY_MAIN_TARGET_BUFFER_BYTES

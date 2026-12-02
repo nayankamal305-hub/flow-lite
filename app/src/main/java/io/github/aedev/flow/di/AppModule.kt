@@ -65,7 +65,7 @@ object AppModule {
             }.memoryCache {
                 MemoryCache
                     .Builder()
-                    .maxSizePercent(context, 0.10)
+                    .maxSizePercent(context, 0.04)
                     .build()
             }.diskCache {
                 // Coil builds this lazily on its first disk access, off the main thread, so the size
@@ -76,9 +76,9 @@ object AppModule {
                     .directory(context.cacheDir.resolve(IMAGE_CACHE_DIR).toOkioPath())
                     .apply { if (limit != null) maxSizeBytes(limit) else maxSizePercent(AUTOMATIC_DISK_SHARE) }
                     .build()
-            }.crossfade(true)
+            }.crossfade(false)
             // Low-RAM phones decode opaque images at half the memory, as YouTube does on them.
-            .allowRgb565(context.getSystemService(ActivityManager::class.java)?.isLowRamDevice == true)
+            .allowRgb565(true)
             .apply { if (BuildConfig.DEBUG) logger(DebugLogger()) }
             .build()
 }
