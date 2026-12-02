@@ -26,7 +26,7 @@ object LoadControlFactory {
     private const val BYTES_PER_MB = 1024L * 1024L
     private const val SKIP_TAIL_START_MS = 250
     private const val SKIP_TAIL_SPARE_MS = 3_000
-    private const val MIN_NEXT_VIDEO_PRELOAD_MS = 2_000L
+    private const val MIN_NEXT_VIDEO_PRELOAD_MS = 4_000L
     private const val NEXT_VIDEO_PRELOAD_MARGIN_MS = 500L
     private val StockMaxBufferMs = BufferProfile.entries.maxOf { it.maxBuffer }
 
