@@ -328,6 +328,41 @@ class InnerTube {
             userAgent(YouTubeClient.WEB.userAgent)
         }
 
+    /** Signed-in browse on the main site, for the account-sync screen only. Uses the saved cookie, one request per call. */
+    suspend fun authedMainBrowse(
+        client: YouTubeClient,
+        browseId: String?,
+        continuation: String?,
+    ) = withRetry {
+        httpClient.post("https://www.youtube.com/youtubei/v1/browse") {
+            headers {
+                append("X-YouTube-Client-Name", client.clientId)
+                append("X-YouTube-Client-Version", client.clientVersion)
+                append("X-Origin", YouTubeClient.ORIGIN_YOUTUBE)
+                append("Referer", YouTubeClient.REFERER_YOUTUBE)
+                append("X-Goog-AuthUser", "0")
+                visitorData?.let { append("X-Goog-Visitor-Id", it) }
+                cookie?.let { c ->
+                    append("cookie", c)
+                    val sapisid = cookieMap["SAPISID"] ?: return@let
+                    val now = System.currentTimeMillis() / 1000
+                    val hash = sha1("$now $sapisid ${YouTubeClient.ORIGIN_YOUTUBE}")
+                    append("Authorization", "SAPISIDHASH ${now}_$hash")
+                }
+            }
+            contentType(ContentType.Application.Json)
+            userAgent(client.userAgent)
+            parameter("prettyPrint", false)
+            setBody(
+                BrowseBody(
+                    context = client.toContext(locale, visitorData, null),
+                    browseId = browseId,
+                    continuation = continuation,
+                ),
+            )
+        }
+    }
+
     private suspend fun webBrowse(
         client: YouTubeClient,
         body: (String?) -> BrowseBody,

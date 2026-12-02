@@ -325,6 +325,17 @@
         <receiver
             android:name=".widget.core.action.WidgetPlaybackReceiver"
             android:exported="false" />
+        <!-- Flow lite: optional Google sign-in and library sync screen. -->
+        <activity
+            android:name=".account.AccountSyncActivity"
+            android:exported="true"
+            android:label="Flow Sync"
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
         <!-- Opened by the music service over the lock screen while the setting is on (#1859). -->
         <activity
             android:name=".ui.screens.lockscreen.LockScreenPlayerActivity"

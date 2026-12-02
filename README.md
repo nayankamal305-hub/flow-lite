@@ -1,5 +1,5 @@
 > **Flow lite** is a modified, unofficial build of [Flow by A-EDev](https://github.com/A-EDev/Flow) (GNU GPL v3).
-> It is not the official app. Changes: smaller image/video memory caches, shorter buffers, arm64/armv7 only, no in-app updater, installs as a separate app (`io.github.aedev.flow.lite`). All credit for the app goes to A-EDev and the Flow contributors. Full source is in this repository under the same GPL v3 license.
+> It is not the official app. Changes: smaller image/video memory caches, shorter buffers, arm64/armv7 only, optional read-only Google sign-in sync screen ("Flow Sync" icon), no in-app updater, installs as a separate app (`io.github.aedev.flow.lite`). All credit for the app goes to A-EDev and the Flow contributors. Full source is in this repository under the same GPL v3 license.
 
 <div align="center">
   <picture>

@@ -2623,6 +2623,15 @@ object YouTube {
     /** A fresh visitorData, unrelated to the one in use; see [VisitorDataMint] for where it comes from. */
     suspend fun visitorData(): Result<String> = runCatching { visitorDataMint.mint() }
 
+    /** Raw signed-in browse JSON from the main site; used only by the account-sync screen. */
+    suspend fun accountBrowseJson(
+        browseId: String?,
+        continuation: String?,
+    ): Result<JsonElement> =
+        runCatching {
+            innerTube.authedMainBrowse(currentWebClient(), browseId, continuation).parsedJson()
+        }
+
     suspend fun accountInfo(): Result<AccountInfo> =
         runCatching {
             innerTube
