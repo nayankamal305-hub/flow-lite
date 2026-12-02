@@ -152,6 +152,9 @@ fun FlowTranscriptBottomSheet(
                         }
                     },
                 )
+                if (cues.isNotEmpty()) {
+                    TranscriptSummaryCard(cues = cues, onSeekMs = onSeekMs)
+                }
                 if (cues.isNotEmpty() || tracks.size > 1) {
                     Row(
                         modifier =
