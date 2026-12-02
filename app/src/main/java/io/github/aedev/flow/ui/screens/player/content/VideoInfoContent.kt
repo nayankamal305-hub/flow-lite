@@ -100,6 +100,23 @@ internal fun VideoInfoContent(
     LaunchedEffect(showSummary, summaryTrackUrl) {
         if (showSummary && summaryTrackUrl != null) viewModel.loadTranscript(summaryTrackUrl)
     }
+    // Prefetch: once a video plays, read its captions and ask the free AI in the background so the button is instant.
+    LaunchedEffect(video.id, summaryTrackUrl) {
+        val url = summaryTrackUrl ?: return@LaunchedEffect
+        if (io.github.aedev.flow.account.AiSummary.cached(video.id) != null) return@LaunchedEffect
+        kotlinx.coroutines.delay(4000)
+        viewModel.loadTranscript(url)
+        kotlinx.coroutines.delay(1500)
+        var waited = 0
+        while (viewModel.transcriptState.value.isLoading && waited < 20) {
+            kotlinx.coroutines.delay(1000)
+            waited++
+        }
+        val cues = viewModel.transcriptState.value.cues
+        if (cues.isNotEmpty()) {
+            io.github.aedev.flow.account.AiSummary.summarize(video.id, resolvedVideoTitle, cues)
+        }
+    }
     if (showSummary) {
         io.github.aedev.flow.ui.components.videoplayer.info.VideoSummaryDialog(
             videoId = video.id,

@@ -2,6 +2,8 @@ package io.github.aedev.flow.account
 
 import io.github.aedev.flow.data.transcript.TranscriptCue
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -18,6 +20,8 @@ object AiSummary {
     private const val MAX_CHARS = 12_000
     private val cache = ConcurrentHashMap<String, String>()
 
+    private val lock = Mutex()
+
     fun cached(videoId: String): String? = cache[videoId]
 
     suspend fun summarize(
@@ -27,6 +31,8 @@ object AiSummary {
     ): Result<String> =
         withContext(Dispatchers.IO) {
             cache[videoId]?.let { return@withContext Result.success(it) }
+            lock.withLock {
+            cache[videoId]?.let { return@withLock Result.success(it) }
             runCatching {
                 val text = transcriptText(cues)
                 require(text.length > 200) { "Not enough captions" }
@@ -64,6 +70,7 @@ object AiSummary {
                 } finally {
                     conn.disconnect()
                 }
+            }
             }
         }
 
