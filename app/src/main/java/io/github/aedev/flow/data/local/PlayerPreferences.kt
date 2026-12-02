@@ -2278,19 +2278,19 @@ class PlayerPreferences(
     val defaultQualityWifi: Flow<VideoQuality> =
         context.devicePreferencesDataStore.data
             .map { preferences ->
-                VideoQuality.fromString(preferences[DeviceKeys.DEFAULT_QUALITY_WIFI] ?: VideoQuality.AUTO.label)
+                VideoQuality.fromString(preferences[DeviceKeys.DEFAULT_QUALITY_WIFI] ?: VideoQuality.Q_720P.label)
             }
 
     val defaultQualityCellular: Flow<VideoQuality> =
         context.devicePreferencesDataStore.data
             .map { preferences ->
-                VideoQuality.fromString(preferences[DeviceKeys.DEFAULT_QUALITY_CELLULAR] ?: VideoQuality.AUTO.label)
+                VideoQuality.fromString(preferences[DeviceKeys.DEFAULT_QUALITY_CELLULAR] ?: VideoQuality.Q_480P.label)
             }
 
     /** Playback keeps to 30 fps streams where a video has them; see FrameRateLimit. */
     val limitFrameRate30: Flow<Boolean> =
         context.devicePreferencesDataStore.data
-            .map { preferences -> preferences[DeviceKeys.LIMIT_FRAME_RATE_30] ?: false }
+            .map { preferences -> preferences[DeviceKeys.LIMIT_FRAME_RATE_30] ?: true }
 
     suspend fun setLimitFrameRate30(enabled: Boolean) {
         context.devicePreferencesDataStore.edit { preferences ->

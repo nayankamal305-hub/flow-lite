@@ -101,10 +101,14 @@ internal fun VideoInfoContent(
         if (showSummary && summaryTrackUrl != null) viewModel.loadTranscript(summaryTrackUrl)
     }
     // Prefetch: once a video plays, read its captions and ask the free AI in the background so the button is instant.
+    val summaryContext = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(video.id, summaryTrackUrl) {
         val url = summaryTrackUrl ?: return@LaunchedEffect
         if (io.github.aedev.flow.account.AiSummary.cached(video.id) != null) return@LaunchedEffect
-        kotlinx.coroutines.delay(4000)
+        // Heat/battery: only prefetch on an unmetered connection, and only if the video is still playing after 12 s.
+        val cm = summaryContext.getSystemService(android.net.ConnectivityManager::class.java)
+        if (cm == null || cm.isActiveNetworkMetered) return@LaunchedEffect
+        kotlinx.coroutines.delay(12000)
         viewModel.loadTranscript(url)
         kotlinx.coroutines.delay(1500)
         var waited = 0
