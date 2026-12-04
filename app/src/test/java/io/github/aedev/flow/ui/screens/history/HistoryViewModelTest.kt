@@ -82,7 +82,7 @@ class HistoryViewModelTest {
         }
 
     @Test
-    fun `clearHistory delegates to viewHistory clearAllHistory`() =
+    fun `clearHistory delegates to viewHistory clearVideosAndShorts`() =
         runTest {
             coEvery { viewHistory.getAllHistory() } returns flowOf(emptyList())
 
@@ -99,7 +99,7 @@ class HistoryViewModelTest {
             viewModel.clearHistory()
             testDispatcher.scheduler.advanceUntilIdle()
 
-            coVerify(exactly = 1) { viewHistory.clearAllHistory() }
+            coVerify(exactly = 1) { viewHistory.clearVideosAndShorts() }
         }
 
     @Test

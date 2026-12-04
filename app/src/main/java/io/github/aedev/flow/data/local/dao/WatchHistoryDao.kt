@@ -33,6 +33,10 @@ interface WatchHistoryDao {
     @Query("DELETE FROM watch_history WHERE videoId IN (:videoIds) AND position = 0 AND duration = 0")
     suspend fun deleteUnplayed(videoIds: List<String>): Int
 
+    /** Clears the video and shorts history only. Music rows are left alone. */
+    @Query("DELETE FROM watch_history WHERE isMusic = 0")
+    suspend fun clearNonMusic()
+
     @Query("DELETE FROM watch_history WHERE isShort = 1")
     suspend fun clearShorts()
 

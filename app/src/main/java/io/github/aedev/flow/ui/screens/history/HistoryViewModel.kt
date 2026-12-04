@@ -318,7 +318,7 @@ class HistoryViewModel
 
         fun clearHistory() {
             viewModelScope.launch {
-                viewHistory.clearAllHistory()
+                viewHistory.clearVideosAndShorts()
             }
         }
 
