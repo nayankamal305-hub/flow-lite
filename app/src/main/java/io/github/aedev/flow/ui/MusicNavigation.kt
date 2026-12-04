@@ -64,6 +64,10 @@ internal fun NavGraphBuilder.musicRoutes(
                 mediaNavigator.openAlbum(albumId)
             },
             onPlaylistClick = mediaNavigator::openMusicPlaylist,
+            onResumeLast = { track, positionMs ->
+                musicPlayerViewModel.loadAndPlayTrack(track, listOf(track), "History", startPositionOverrideMs = positionMs)
+                onMusicStarted()
+            },
             onMusicHistoryClick = { navController.navigate("musicHistory") },
             onAllPlaylistsClick = {
                 navController.navigate("playlists?kind=${io.github.aedev.flow.ui.components.shared.MediaKind.Music.name}")

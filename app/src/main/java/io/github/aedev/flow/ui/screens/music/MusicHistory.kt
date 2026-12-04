@@ -54,6 +54,17 @@ internal fun stoppedAtText(
         else -> ""
     }
 
+/** Where Resume starts: the stop place, or 0 when the song never started or already ended. */
+internal fun resumeStartMs(
+    positionMs: Long,
+    durationMs: Long,
+): Long =
+    when {
+        positionMs < 1000L -> 0L
+        durationMs > 0L && positionMs >= durationMs - 1000L -> 0L
+        else -> positionMs
+    }
+
 /** Music rows of the history, newest first; videos and shorts never appear here. */
 internal fun musicOnly(entries: List<VideoHistoryEntry>): List<VideoHistoryEntry> =
     entries.filter { it.isMusic && !it.isLocal }.sortedByDescending { it.timestamp }
@@ -61,7 +72,7 @@ internal fun musicOnly(entries: List<VideoHistoryEntry>): List<VideoHistoryEntry
 /** The Music tab's "last played" card: the song, where it stopped, and a way back into it. */
 @Composable
 internal fun MusicLastPlayedCard(
-    onResume: (MusicTrack) -> Unit,
+    onResume: (MusicTrack, Long) -> Unit,
     onHistory: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -81,7 +92,10 @@ internal fun MusicLastPlayedCard(
                 overflow = TextOverflow.Ellipsis,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { onResume(entry.toMusicTrack()) }) { Text("Resume") }
+                val startAt = resumeStartMs(entry.position, entry.duration)
+                TextButton(onClick = { onResume(entry.toMusicTrack(), startAt) }) {
+                    Text(if (startAt > 0L) "Resume" else "Play again")
+                }
                 TextButton(onClick = onHistory) { Text("Music history") }
             }
         }

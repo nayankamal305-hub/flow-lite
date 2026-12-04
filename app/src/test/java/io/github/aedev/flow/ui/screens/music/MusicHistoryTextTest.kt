@@ -16,4 +16,11 @@ class MusicHistoryTextTest {
         assertEquals("Length 3:40", stoppedAtText(0, 220_000))
         assertEquals("Played to the end (3:40)", stoppedAtText(220_000, 220_000))
     }
+
+    @Test
+    fun resumeStart() {
+        assertEquals(65_000L, resumeStartMs(65_000, 220_000))
+        assertEquals(0L, resumeStartMs(0, 220_000))
+        assertEquals(0L, resumeStartMs(220_000, 220_000))
+    }
 }

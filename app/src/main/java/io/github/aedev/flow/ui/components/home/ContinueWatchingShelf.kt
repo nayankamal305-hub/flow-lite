@@ -146,7 +146,12 @@ private fun ContinueWatchingCard(
         videoId = entry.videoId,
         thumbnailUrl = entry.thumbnailUrl,
         title = entry.title,
-        channelName = displayChannelName,
+        channelName =
+            if (entry.position >= 1000L) {
+                "$displayChannelName · Stopped at ${formatContinueWatchingTime(entry.position)}"
+            } else {
+                displayChannelName
+            },
         durationText =
             entry.duration.takeIf { it > 0 }?.let { duration ->
                 formatContinueWatchingTime((duration - entry.position).coerceAtLeast(0L))

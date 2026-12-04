@@ -310,6 +310,7 @@ class MusicPlayerViewModel
             queue: List<MusicTrack> = emptyList(),
             sourceName: String? = null,
             asRadio: Boolean = false,
+            startPositionOverrideMs: Long? = null,
         ) {
             // Tapping the song that is already loaded, from any list, keeps it going instead of
             // fetching and restarting it; a paused one resumes. The queue is left as it is.
@@ -346,7 +347,7 @@ class MusicPlayerViewModel
                     val finalSourceName = musicSourceLabel(context, displaySourceName, track)
                     val activeQueue = if (queue.isNotEmpty()) queue else listOf(track)
                     val localUriOverrides = playStart.downloadedUris(activeQueue)
-                    val startPositionMs = playStart.resumePosition(track)
+                    val startPositionMs = startPositionOverrideMs ?: playStart.resumePosition(track)
 
                     // ─── PHASE 1: Instant start ───────────────────────────────────────────
                     _uiState.update {

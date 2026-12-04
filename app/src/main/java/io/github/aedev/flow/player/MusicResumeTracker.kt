@@ -81,9 +81,9 @@ class MusicResumeTracker
                 }
                 return
             }
-            if (!MusicResumePolicy.isLongTrack(durationMs)) return
+            // Every song's stop place is kept for the Music tab's last-played card. Playing a song from a
+            // list still starts it over unless it is long and resuming is on (see MusicPlayStart).
             scope.launch {
-                if (!preferences.musicResumeLongTracks.first()) return@launch
                 viewHistory.saveMusicPosition(
                     videoId = item.mediaId,
                     position = positionMs.coerceIn(0L, durationMs),

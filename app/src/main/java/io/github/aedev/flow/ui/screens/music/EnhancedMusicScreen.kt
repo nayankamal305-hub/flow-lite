@@ -78,6 +78,7 @@ fun EnhancedMusicScreen(
     onAllPlaylistsClick: () -> Unit = {},
     onAllSubscriptionsClick: () -> Unit = {},
     onMusicHistoryClick: () -> Unit = {},
+    onResumeLast: (MusicTrack, Long) -> Unit = { track, _ -> onSongClick(track, listOf(track), "history") },
     showRecognize: Boolean = true,
     viewModel: MusicViewModel = sharedMusicViewModel(),
     libraryViewModel: MusicHomeLibraryViewModel = hiltViewModel(),
@@ -267,7 +268,7 @@ fun EnhancedMusicScreen(
                         ) {
                             item(key = "music_last_played") {
                                 MusicLastPlayedCard(
-                                    onResume = { track -> onSongClick(track, listOf(track), "history") },
+                                    onResume = onResumeLast,
                                     onHistory = onMusicHistoryClick,
                                 )
                             }

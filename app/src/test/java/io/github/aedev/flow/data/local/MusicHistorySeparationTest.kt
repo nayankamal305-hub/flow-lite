@@ -97,4 +97,18 @@ class MusicHistorySeparationTest {
             assertTrue("songZ" in history.getMusicHistoryFlow().first().map { it.videoId })
             assertTrue("songZ" !in history.getVideoHistoryFlow().first().map { it.videoId })
         }
+
+    @Test
+    fun `a short song keeps where it stopped and shows only in music history`() =
+        runTest {
+            val history = ViewHistory.getInstance(RuntimeEnvironment.getApplication())
+            history.touchMusicEntry("songY", 200_000L, "Song Y", "", "Artist", "ch")
+            history.saveMusicPosition("songY", 65_000L, 200_000L, "Song Y", "", "Artist")
+
+            val song = history.getMusicHistoryFlow().first().first { it.videoId == "songY" }
+            assertEquals(65_000L, song.position)
+            assertEquals(200_000L, song.duration)
+            assertTrue(history.getVideoHistoryFlow().first().none { it.videoId == "songY" })
+            assertEquals(65_000L, history.getSavedPosition("songY"))
+        }
 }
