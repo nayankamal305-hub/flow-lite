@@ -29,8 +29,11 @@ internal fun resolveActiveMiniPlayer(
     hasMusic: Boolean,
     musicSuppressed: Boolean,
     remoteSession: Boolean = false,
+    videoHidden: Boolean = false,
 ): ActiveMiniPlayer =
     when {
+        hasVideo && videoHidden && hasMusic && !musicSuppressed -> ActiveMiniPlayer.Music
+        hasVideo && videoHidden -> ActiveMiniPlayer.None
         hasVideo && onShortsPlayer -> ActiveMiniPlayer.None
         hasVideo && videoInBackground -> ActiveMiniPlayer.VideoBar
         hasVideo -> if (videoVisible) ActiveMiniPlayer.Video else ActiveMiniPlayer.None
@@ -65,6 +68,9 @@ internal data class RemoteSlot(
             else -> false
         }
 }
+
+/** The music tab: a video playing in the mini player stays out of view there. */
+internal fun isMusicSideTab(tab: FlowTab?): Boolean = tab == FlowTab.Music
 
 /** Tabs on the video side of the app. A song keeps playing there, but its player stays out of view. */
 internal fun isVideoSideTab(tab: FlowTab?): Boolean =

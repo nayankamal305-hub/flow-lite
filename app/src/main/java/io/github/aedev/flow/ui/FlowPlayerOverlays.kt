@@ -199,6 +199,7 @@ internal fun FlowPlayerOverlays(
     playerVisibleState: MutableState<Boolean>,
     playerSheetState: PlayerDraggableState,
     activeVideo: Video?,
+    hideVideoUi: Boolean = false,
     isShortsPlayerRoute: Boolean,
     bottomPadding: Dp,
     startInset: Dp,
@@ -256,7 +257,7 @@ internal fun FlowPlayerOverlays(
     ) {
         VideoPlayerHost(
             video = activeVideo,
-            isVisible = playerVisible && !isShortsPlayerRoute,
+            isVisible = playerVisible && !isShortsPlayerRoute && !hideVideoUi,
             playerSheetState = playerSheetState,
             bottomPadding = bottomPadding.coerceAtLeast(0.dp),
             startInset = startInset,

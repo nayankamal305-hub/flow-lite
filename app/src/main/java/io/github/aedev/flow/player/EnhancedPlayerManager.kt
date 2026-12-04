@@ -28,6 +28,8 @@ import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import androidx.media3.session.MediaSession
 import dagger.hilt.android.EntryPointAccessors
 import io.github.aedev.flow.data.local.DEFAULT_VIDEO_STABLE_VOLUME
+import io.github.aedev.flow.data.local.LikedVideoInfo
+import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.SponsorBlockAction
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
@@ -127,6 +129,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -437,6 +440,29 @@ class EnhancedPlayerManager private constructor() {
 
     @Volatile private var videoMediaSession: MediaSession? = null
     private var videoSessionButtonsJob: Job? = null
+    private var videoLikeJob: Job? = null
+    private val notificationLiked = MutableStateFlow(false)
+
+    /** The notification's Like button: likes the playing video, or takes the like back. */
+    private fun toggleLikeFromNotification() {
+        val id = _playerState.value.currentVideoId ?: return
+        val repo = LikedVideosRepository.getInstance(context.applicationContext)
+        scope.launch {
+            if (repo.getLikeState(id).first() == "LIKED") {
+                repo.removeLikeState(id)
+            } else {
+                val meta = player?.mediaMetadata
+                repo.likeVideo(
+                    LikedVideoInfo(
+                        videoId = id,
+                        title = meta?.title?.toString().orEmpty(),
+                        thumbnail = io.github.aedev.flow.utils.ThumbnailUrlResolver.buildHighQualityYoutubeThumbnail(id),
+                        channelName = meta?.artist?.toString().orEmpty(),
+                    ),
+                )
+            }
+        }
+    }
 
     fun getVideoMediaSession(): MediaSession? = videoMediaSession
 
@@ -516,6 +542,7 @@ class EnhancedPlayerManager private constructor() {
                         if (queue.loopEnabled != target.queueLoop) toggleQueueLoop(target.queueLoop)
                     },
                     onShuffle = ::toggleQueueShuffle,
+                    onLike = ::toggleLikeFromNotification,
                     onMediaKey = ::handOffMediaKeyToMusic,
                 )
             val builder =
@@ -528,10 +555,24 @@ class EnhancedPlayerManager private constructor() {
             videoMediaSession = builder.build()
             videoSessionButtonsJob =
                 scope.launch {
-                    _playerState
-                        .map { it.toVideoSessionState() }
+                    combine(_playerState.map { it.toVideoSessionState() }, notificationLiked) { state, liked -> state.copy(liked = liked) }
                         .distinctUntilChanged()
                         .collect { state -> videoMediaSession?.setMediaButtonPreferences(controls.buttons(state)) }
+                }
+            videoLikeJob =
+                scope.launch {
+                    _playerState
+                        .map { it.currentVideoId }
+                        .distinctUntilChanged()
+                        .collectLatest { id ->
+                            notificationLiked.value = false
+                            if (id != null) {
+                                LikedVideosRepository
+                                    .getInstance(appCtx)
+                                    .getLikeState(id)
+                                    .collect { notificationLiked.value = it == "LIKED" }
+                            }
+                        }
                 }
             Log.d(TAG, "Video MediaSession created")
         } catch (e: Exception) {
@@ -566,6 +607,8 @@ class EnhancedPlayerManager private constructor() {
     private fun releaseVideoMediaSession() {
         videoSessionButtonsJob?.cancel()
         videoSessionButtonsJob = null
+        videoLikeJob?.cancel()
+        videoLikeJob = null
         try {
             videoMediaSession?.release()
         } catch (e: Exception) {

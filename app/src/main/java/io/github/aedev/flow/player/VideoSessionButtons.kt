@@ -22,6 +22,7 @@ internal object VideoSessionControls {
         val queueLooping: Boolean,
         val queueShuffled: Boolean,
         val queueSize: Int,
+        val liked: Boolean = false,
     ) {
         val hasQueue: Boolean get() = queueSize > 1
 
@@ -52,6 +53,7 @@ internal class VideoSessionButtons(
     private val currentState: () -> VideoSessionControls.State,
     private val onLoop: (VideoSessionControls.LoopTarget) -> Unit,
     private val onShuffle: (Boolean) -> Unit,
+    private val onLike: () -> Unit = {},
     private val onMediaKey: (KeyEvent) -> Boolean,
 ) {
     val callback: MediaSession.Callback =
@@ -68,6 +70,7 @@ internal class VideoSessionButtons(
                             .buildUpon()
                             .add(REPEAT)
                             .add(SHUFFLE)
+                            .add(LIKE)
                             .build(),
                     )
                 }
@@ -94,6 +97,7 @@ internal class VideoSessionButtons(
                 when (customCommand.customAction) {
                     REPEAT.customAction -> onLoop(VideoSessionControls.nextLoop(state))
                     SHUFFLE.customAction -> if (state.hasQueue) onShuffle(!state.queueShuffled)
+                    LIKE.customAction -> onLike()
                     else -> return super.onCustomCommand(session, controller, customCommand, args)
                 }
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
@@ -115,7 +119,15 @@ internal class VideoSessionButtons(
                 .setSessionCommand(REPEAT)
                 .setSlots(CommandButton.SLOT_OVERFLOW)
                 .build()
-        if (!state.hasQueue) return listOf(repeat)
+        val like =
+            CommandButton
+                .Builder(if (state.liked) CommandButton.ICON_HEART_FILLED else CommandButton.ICON_HEART_UNFILLED)
+                .setDisplayName(context.getString(if (state.liked) R.string.unlike else R.string.like))
+                .setCustomIconResId(if (state.liked) R.drawable.ic_like_filled else R.drawable.ic_like)
+                .setSessionCommand(LIKE)
+                .setSlots(CommandButton.SLOT_OVERFLOW)
+                .build()
+        if (!state.hasQueue) return listOf(like, repeat)
         val shuffle =
             CommandButton
                 .Builder(if (state.queueShuffled) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF)
@@ -124,11 +136,13 @@ internal class VideoSessionButtons(
                 .setSessionCommand(SHUFFLE)
                 .setSlots(CommandButton.SLOT_OVERFLOW)
                 .build()
-        return listOf(repeat, shuffle)
+        return listOf(like, repeat, shuffle)
     }
 
-    private companion object {
+    companion object {
         val REPEAT = SessionCommand("flow.video.REPEAT", Bundle.EMPTY)
         val SHUFFLE = SessionCommand("flow.video.SHUFFLE", Bundle.EMPTY)
+        const val LIKE_ACTION = "flow.video.LIKE"
+        val LIKE = SessionCommand(LIKE_ACTION, Bundle.EMPTY)
     }
 }

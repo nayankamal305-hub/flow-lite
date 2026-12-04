@@ -70,4 +70,34 @@ class MusicVideoSwitchFlowTest {
             resolveActiveMiniPlayer(true, false, true, false, true, isVideoSideTab(FlowTab.Home)),
         ).isEqualTo(ActiveMiniPlayer.VideoBar)
     }
+
+    @Test
+    fun `a video playing as a mini player stays out of the music tab and returns on the video side`() {
+        fun mini(
+            tab: FlowTab?,
+            hasMusic: Boolean = false,
+        ) = resolveActiveMiniPlayer(
+            hasVideo = true,
+            videoVisible = true,
+            videoInBackground = false,
+            onShortsPlayer = false,
+            hasMusic = hasMusic,
+            musicSuppressed = isVideoSideTab(tab),
+            videoHidden = isMusicSideTab(tab),
+        )
+        assertThat(mini(FlowTab.Music)).isEqualTo(ActiveMiniPlayer.None)
+        assertThat(mini(FlowTab.Music, hasMusic = true)).isEqualTo(ActiveMiniPlayer.Music)
+        assertThat(mini(FlowTab.Home)).isEqualTo(ActiveMiniPlayer.Video)
+        assertThat(mini(FlowTab.Subscriptions)).isEqualTo(ActiveMiniPlayer.Video)
+        assertThat(mini(FlowTab.Library)).isEqualTo(ActiveMiniPlayer.Video)
+    }
+
+    @Test
+    fun `a video dismissed from the mini player is gone on every tab`() {
+        for (tab in FlowTab.entries) {
+            val shown =
+                resolveActiveMiniPlayer(false, false, false, false, false, isVideoSideTab(tab), videoHidden = isMusicSideTab(tab))
+            assertThat(shown).isEqualTo(ActiveMiniPlayer.None)
+        }
+    }
 }
