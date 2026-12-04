@@ -122,6 +122,8 @@ class ViewHistory private constructor(
     ) {
         if (PlayerPreferences(context).isWatchHistorySavingBlocked()) return
 
+        // A track stored as music stays music, whichever player writes the row afterwards.
+        val storedAsMusic = isMusic || dao.isMusicEntry(videoId) == true
         val thumbnail = if (isLocal) thumbnailUrl else ThumbnailUrlResolver.normalizeVideoThumbnail(videoId, thumbnailUrl)
         dao.upsert(
             WatchHistoryEntity(
@@ -133,7 +135,7 @@ class ViewHistory private constructor(
                 thumbnailUrl = thumbnail,
                 channelName = channelName,
                 channelId = channelId,
-                isMusic = isMusic,
+                isMusic = storedAsMusic,
                 isShort = isShort,
                 isLocal = isLocal,
             ),
@@ -216,9 +218,11 @@ class ViewHistory private constructor(
         channelId: String = "",
         duration: Long = 0L,
         isShort: Boolean = false,
+        isMusic: Boolean = false,
     ) {
         if (PlayerPreferences(context).isWatchHistorySavingBlocked()) return
 
+        val storedAsMusic = isMusic || dao.isMusicEntry(videoId) == true
         val thumbnail = ThumbnailUrlResolver.normalizeVideoThumbnail(videoId, thumbnailUrl)
         val existingPosition = dao.getPosition(videoId) ?: 0L // preserve saved progress
         // Opening a video before its stream resolves passes no duration, and taking that 0 would
@@ -237,7 +241,7 @@ class ViewHistory private constructor(
                 thumbnailUrl = thumbnail,
                 channelName = channelName.ifBlank { existing?.channelName.orEmpty() },
                 channelId = channelId.ifBlank { existing?.channelId.orEmpty() },
-                isMusic = false,
+                isMusic = storedAsMusic,
                 isShort = isShort,
                 isLocal = LocalMediaIds.isLocal(videoId),
             ),

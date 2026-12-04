@@ -172,6 +172,7 @@ internal class WatchSessionTracker(
                 channelName = video.channelName,
                 channelId = video.channelId,
                 isShort = video.isShort,
+                isMusic = video.isMusic,
             )
         }
     }
@@ -186,6 +187,7 @@ internal class WatchSessionTracker(
         channelId: String,
         isShort: Boolean,
         isLocal: Boolean,
+        isMusic: Boolean = false,
     ) {
         scope.launch {
             viewHistory.savePlaybackPosition(
@@ -198,6 +200,7 @@ internal class WatchSessionTracker(
                 channelId = channelId,
                 isShort = isShort,
                 isLocal = isLocal,
+                isMusic = isMusic,
             )
         }
         if (!isLocal && durationMs > 0) {

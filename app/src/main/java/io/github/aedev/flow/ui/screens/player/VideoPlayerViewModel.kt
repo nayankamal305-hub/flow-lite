@@ -339,6 +339,7 @@ class VideoPlayerViewModel
             channelName: String = "",
             channelId: String = "",
             isShort: Boolean = false,
+            isMusic: Boolean = false,
         ) {
             if (!positionBelongsTo(videoId, playerManager.playerState.value.currentVideoId)) return
             watchSessions.savePlaybackPosition(
@@ -351,6 +352,7 @@ class VideoPlayerViewModel
                 channelId = channelId,
                 isShort = isShort,
                 isLocal = LocalMediaIds.isLocal(videoId),
+                isMusic = isMusic,
             )
             viewModelScope.launch { watchLaterCleanup.onProgress(videoId, position, duration) }
         }

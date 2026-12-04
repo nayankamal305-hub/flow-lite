@@ -42,7 +42,11 @@ interface WatchHistoryDao {
 
     // ── Reads ────────────────────────────────────────────────────────────────
 
-    @Query("SELECT * FROM watch_history WHERE isShort = 0 AND isLocal = 0 ORDER BY timestamp DESC LIMIT :limit")
+    /** Whether [videoId] is already stored as music; null when it has no row. */
+    @Query("SELECT isMusic FROM watch_history WHERE videoId = :videoId")
+    suspend fun isMusicEntry(videoId: String): Boolean?
+
+    @Query("SELECT * FROM watch_history WHERE isShort = 0 AND isMusic = 0 AND isLocal = 0 ORDER BY timestamp DESC LIMIT :limit")
     fun getRecentLibraryHistory(limit: Int): Flow<List<WatchHistoryEntity>>
 
     /**
@@ -160,7 +164,7 @@ interface WatchHistoryDao {
     suspend fun getChannelVideoCounts(limit: Int): List<ChannelVideoCount>
 
     /** Counts exactly the rows [getRecentLibraryHistory] draws from, for the Library section row. */
-    @Query("SELECT COUNT(*) FROM watch_history WHERE isShort = 0 AND isLocal = 0")
+    @Query("SELECT COUNT(*) FROM watch_history WHERE isShort = 0 AND isMusic = 0 AND isLocal = 0")
     fun getLibraryHistoryCount(): Flow<Int>
 
     /**

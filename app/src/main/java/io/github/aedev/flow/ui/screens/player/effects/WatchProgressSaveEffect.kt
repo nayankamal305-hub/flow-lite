@@ -89,6 +89,7 @@ internal fun saveWatchProgress(
         channelName = entry.channelName,
         channelId = entry.channelId,
         isShort = entry.isShort,
+        isMusic = video.isMusic,
     )
 }
 
