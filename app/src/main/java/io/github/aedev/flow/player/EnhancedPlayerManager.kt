@@ -446,7 +446,8 @@ class EnhancedPlayerManager private constructor() {
     /** The notification's Like button: likes the playing video, or takes the like back. */
     private fun toggleLikeFromNotification() {
         val id = _playerState.value.currentVideoId ?: return
-        val repo = LikedVideosRepository.getInstance(context.applicationContext)
+        val ctx = appContext ?: return
+        val repo = LikedVideosRepository.getInstance(ctx.applicationContext)
         scope.launch {
             if (repo.getLikeState(id).first() == "LIKED") {
                 repo.removeLikeState(id)
