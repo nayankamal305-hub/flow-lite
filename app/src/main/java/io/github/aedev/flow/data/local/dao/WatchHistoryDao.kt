@@ -37,6 +37,9 @@ interface WatchHistoryDao {
     @Query("DELETE FROM watch_history WHERE isMusic = 0")
     suspend fun clearNonMusic()
 
+    @Query("DELETE FROM watch_history WHERE isMusic = 1")
+    suspend fun clearMusic()
+
     @Query("DELETE FROM watch_history WHERE isShort = 1")
     suspend fun clearShorts()
 

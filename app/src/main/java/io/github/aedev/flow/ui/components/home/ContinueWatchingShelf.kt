@@ -65,6 +65,7 @@ fun ContinueWatchingShelf(
     onSeeAllClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     cardWidth: Dp = ContinueWatchingShelfDefaults.CardWidth,
+    title: String? = null,
 ) {
     val uniqueEntries =
         remember(entries) {
@@ -88,7 +89,7 @@ fun ContinueWatchingShelf(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = stringResource(R.string.continue_watching_title),
+                text = title ?: stringResource(R.string.continue_watching_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )

@@ -1,20 +1,10 @@
 package io.github.aedev.flow.ui.components.home
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.data.local.VideoHistoryEntry
 import io.github.aedev.flow.data.local.ViewHistory
@@ -33,34 +23,28 @@ internal fun formatVideoClock(ms: Long): String {
 internal fun lastPlayedVideo(entries: List<VideoHistoryEntry>): VideoHistoryEntry? =
     entries.filter { !it.isMusic && !it.isShort && !it.isLocal }.maxByOrNull { it.timestamp }
 
-/** Home's "last played" card: the video, where it stopped, and a way back into it. */
+/** Home's "Last played" row: the newest videos as thumbnail cards with where each stopped, whatever the progress. */
 @Composable
-fun VideoLastPlayedCard(
+fun VideoLastPlayedRow(
     onResume: (VideoHistoryEntry) -> Unit,
+    onSeeAll: () -> Unit,
+    cardWidth: androidx.compose.ui.unit.Dp = ContinueWatchingShelfDefaults.CardWidth,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val history = remember(context) { ViewHistory.getInstance(context) }
-    val last by remember(history) { history.getVideoHistoryFlow().map(::lastPlayedVideo) }
-        .collectAsStateWithLifecycle(initialValue = null)
-    val entry = last ?: return
-    val stop =
-        when {
-            entry.position < 1000L -> ""
-            entry.duration > 0L -> "Stopped at ${formatVideoClock(entry.position)} of ${formatVideoClock(entry.duration)}"
-            else -> "Stopped at ${formatVideoClock(entry.position)}"
-        }
-    Card(modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Last played", style = MaterialTheme.typography.labelMedium)
-            Text(entry.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(
-                listOf(entry.channelName, stop).filter { it.isNotBlank() }.joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            TextButton(onClick = { onResume(entry) }) { Text(if (entry.position >= 1000L) "Resume" else "Play") }
-        }
-    }
+    val recent by remember(history) { history.getVideoHistoryFlow().map(::recentVideos) }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    ContinueWatchingShelf(
+        entries = recent,
+        onVideoClick = { id -> recent.firstOrNull { it.videoId == id }?.let(onResume) },
+        onSeeAllClick = onSeeAll,
+        cardWidth = cardWidth,
+        title = "Last played",
+        modifier = modifier,
+    )
 }
+
+/** Up to 10 newest real videos (no songs, shorts or device files). */
+internal fun recentVideos(entries: List<VideoHistoryEntry>): List<VideoHistoryEntry> =
+    entries.filter { !it.isMusic && !it.isShort && !it.isLocal }.sortedByDescending { it.timestamp }.take(10)

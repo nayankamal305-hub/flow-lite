@@ -57,6 +57,7 @@ fun HistoryScreen(
     onBackClick: () -> Unit,
     onShortsQueue: (ShortsQueueSource) -> Unit = {},
     onMusicClick: (MusicTrack, List<MusicTrack>) -> Unit = { track, _ -> onVideoClick(track) },
+    musicMode: Boolean = false,
     modifier: Modifier = Modifier,
     viewModel: HistoryViewModel = hiltViewModel(),
 ) {
@@ -67,6 +68,10 @@ fun HistoryScreen(
     val contentFilter by viewModel.contentFilter.collectAsStateWithLifecycle()
     val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
     val yearFilter by viewModel.yearFilter.collectAsStateWithLifecycle()
+
+    androidx.compose.runtime.LaunchedEffect(musicMode) {
+        viewModel.setContentFilter(if (musicMode) HistoryContentFilter.Music else HistoryContentFilter.All)
+    }
 
     var showClearDialog by remember { mutableStateOf(false) }
     var showClearShortsDialog by remember { mutableStateOf(false) }
@@ -93,13 +98,13 @@ fun HistoryScreen(
         contentWindowInsets = WindowInsets(0.dp),
         topBar = {
             FlowTopBar(
-                title = stringResource(R.string.library_history_label),
+                title = if (musicMode) "Music history" else stringResource(R.string.library_history_label),
                 onBack = onBackClick,
                 actions = {
                     FlowTopBarOverflow(
                         items =
                             buildList {
-                                if (uiState.shortsEnabled) {
+                                if (uiState.shortsEnabled && !musicMode) {
                                     add(
                                         FlowTopBarMenuItem(
                                             label = stringResource(R.string.history_delete_shorts),
@@ -111,7 +116,7 @@ fun HistoryScreen(
                                 add(
                                     FlowTopBarMenuItem(
                                         label = stringResource(R.string.clear_all),
-                                        enabled = uiState.historyEntries.isNotEmpty(),
+                                        enabled = if (musicMode) uiState.historyEntries.any { it.isMusic } else uiState.historyEntries.isNotEmpty(),
                                         onClick = { showClearDialog = true },
                                     ),
                                 )
@@ -148,7 +153,7 @@ fun HistoryScreen(
                 },
             )
 
-            HistoryFilterRow(
+            if (!musicMode) HistoryFilterRow(
                 shortsEnabled = uiState.shortsEnabled,
                 selectedFilter = contentFilter,
                 onFilterSelected = viewModel::setContentFilter,
@@ -211,7 +216,7 @@ fun HistoryScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        viewModel.clearHistory()
+                        if (musicMode) viewModel.clearMusicHistory() else viewModel.clearHistory()
                         showClearDialog = false
                     },
                 ) {

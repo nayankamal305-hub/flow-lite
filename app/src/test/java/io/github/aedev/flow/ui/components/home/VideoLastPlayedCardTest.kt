@@ -25,4 +25,10 @@ class VideoLastPlayedCardTest {
         assertEquals("1:05", formatVideoClock(65_000))
         assertEquals("1:02:03", formatVideoClock(3_723_000))
     }
+
+    @Test
+    fun recentRowKeepsOnlyVideosNewestFirst() {
+        val list = listOf(e("a", 1), e("song", 9, music = true), e("b", 5), e("short", 8, short = true))
+        assertEquals(listOf("b", "a"), recentVideos(list).map { it.videoId })
+    }
 }

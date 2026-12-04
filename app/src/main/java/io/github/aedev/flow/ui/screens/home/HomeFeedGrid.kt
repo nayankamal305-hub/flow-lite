@@ -86,7 +86,11 @@ internal fun HomeFeedGrid(
         verticalArrangement = Arrangement.spacedBy(plan.rowSpacing),
     ) {
         item(key = "video_last_played", span = { GridItemSpan(maxLineSpan) }, contentType = "last-played") {
-            io.github.aedev.flow.ui.components.home.VideoLastPlayedCard(onResume = onContinueWatchingClick)
+            io.github.aedev.flow.ui.components.home.VideoLastPlayedRow(
+                onResume = onContinueWatchingClick,
+                onSeeAll = onSeeAllHistory,
+                cardWidth = stripCardWidth,
+            )
         }
         itemsIndexed(
             items = rows,

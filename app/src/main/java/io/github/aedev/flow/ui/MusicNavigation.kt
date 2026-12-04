@@ -29,12 +29,16 @@ internal fun NavGraphBuilder.musicRoutes(
 ) {
     page("musicHistory") {
         val musicPlayerViewModel = sharedMusicPlayerViewModel()
-        io.github.aedev.flow.ui.screens.music.MusicHistoryScreen(
-            onBack = { navController.popBackStack() },
-            onSongClick = { track, queue ->
-                musicPlayerViewModel.loadAndPlayTrack(track, queue, "History")
+        val play: (io.github.aedev.flow.data.music.model.MusicTrack, List<io.github.aedev.flow.data.music.model.MusicTrack>) -> Unit =
+            { track, queue ->
+                musicPlayerViewModel.loadAndPlayTrack(track, queue.ifEmpty { listOf(track) }, "History")
                 onMusicStarted()
-            },
+            }
+        io.github.aedev.flow.ui.screens.history.HistoryScreen(
+            onVideoClick = { track -> play(track, listOf(track)) },
+            onMusicClick = play,
+            onBackClick = { navController.popBackStack() },
+            musicMode = true,
         )
     }
 

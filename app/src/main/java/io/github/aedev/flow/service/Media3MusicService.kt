@@ -1887,9 +1887,9 @@ class Media3MusicService : MediaLibraryService() {
                 .setEnabled(true)
                 .build()
 
-        // The Android 13+ card shows only the first two overflow buttons next to previous and next;
-        // the rest stay for older notifications, Auto and Wear (#1347).
-        mediaLibrarySession.setMediaButtonPreferences(listOf(shuffleButton, repeatButton, likeButton, closeButton))
+        // The Android 13+ card shows only the first two overflow buttons next to previous and next, so Like
+        // leads (it was third and never showed); the rest stay for older notifications, Auto and Wear (#1347).
+        mediaLibrarySession.setMediaButtonPreferences(listOf(likeButton, shuffleButton, repeatButton, closeButton))
     }
 
     @OptIn(UnstableApi::class)

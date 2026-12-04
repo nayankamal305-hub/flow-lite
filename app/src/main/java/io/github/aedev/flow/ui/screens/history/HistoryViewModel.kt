@@ -44,6 +44,7 @@ enum class HistoryContentFilter {
     Videos,
     Shorts,
     LocalVideos,
+    Music,
     ;
 
     fun matches(entry: VideoHistoryEntry): Boolean =
@@ -52,6 +53,7 @@ enum class HistoryContentFilter {
             Videos -> !entry.isMusic && !entry.isShort && !entry.isLocal
             Shorts -> !entry.isMusic && entry.isShort && !entry.isLocal
             LocalVideos -> entry.isLocal && !entry.isMusic
+            Music -> entry.isMusic && !entry.isLocal
         }
 }
 
@@ -319,6 +321,12 @@ class HistoryViewModel
         fun clearHistory() {
             viewModelScope.launch {
                 viewHistory.clearVideosAndShorts()
+            }
+        }
+
+        fun clearMusicHistory() {
+            viewModelScope.launch {
+                viewHistory.clearMusicOnly()
             }
         }
 

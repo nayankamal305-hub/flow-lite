@@ -69,7 +69,7 @@ internal fun resumeStartMs(
 internal fun musicOnly(entries: List<VideoHistoryEntry>): List<VideoHistoryEntry> =
     entries.filter { it.isMusic && !it.isLocal }.sortedByDescending { it.timestamp }
 
-/** The Music tab's "last played" card: the song, where it stopped, and a way back into it. */
+/** The Music tab's "Last played" row: thumbnail cards of the newest songs, each with where it stopped. */
 @Composable
 internal fun MusicLastPlayedCard(
     onResume: (MusicTrack, Long) -> Unit,
@@ -78,28 +78,17 @@ internal fun MusicLastPlayedCard(
 ) {
     val context = LocalContext.current
     val history = remember(context) { ViewHistory.getInstance(context) }
-    val last by remember(history) { history.getMusicHistoryFlow().map { musicOnly(it).firstOrNull() } }
-        .collectAsStateWithLifecycle(initialValue = null)
-    val entry = last ?: return
-    Card(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Last played", style = MaterialTheme.typography.labelMedium)
-            Text(entry.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                listOf(entry.channelName, stoppedAtText(entry.position, entry.duration)).filter { it.isNotBlank() }.joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val startAt = resumeStartMs(entry.position, entry.duration)
-                TextButton(onClick = { onResume(entry.toMusicTrack(), startAt) }) {
-                    Text(if (startAt > 0L) "Resume" else "Play again")
-                }
-                TextButton(onClick = onHistory) { Text("Music history") }
-            }
-        }
-    }
+    val recent by remember(history) { history.getMusicHistoryFlow().map { musicOnly(it).take(10) } }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    io.github.aedev.flow.ui.components.home.ContinueWatchingShelf(
+        entries = recent,
+        onVideoClick = { id ->
+            recent.firstOrNull { it.videoId == id }?.let { onResume(it.toMusicTrack(), resumeStartMs(it.position, it.duration)) }
+        },
+        onSeeAllClick = onHistory,
+        title = "Last played",
+        modifier = modifier,
+    )
 }
 
 /** Music history on its own page: only songs, newest first, with where each one stopped. */

@@ -306,6 +306,12 @@ class ViewHistory private constructor(
         announceAll()
     }
 
+    /** Music History "Clear all": songs only, video history is kept. */
+    suspend fun clearMusicOnly() {
+        dao.clearMusic()
+        announceAll()
+    }
+
     suspend fun clearShortsHistory() {
         dao.clearShorts()
         announceAll()

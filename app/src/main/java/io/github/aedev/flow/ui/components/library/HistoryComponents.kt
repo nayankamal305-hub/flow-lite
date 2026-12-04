@@ -80,7 +80,7 @@ internal fun HistoryFilterRow(
     var yearExpanded by remember { mutableStateOf(false) }
     val visibleFilters =
         remember(shortsEnabled) {
-            HistoryContentFilter.entries.filter { shortsEnabled || it != HistoryContentFilter.Shorts }
+            HistoryContentFilter.entries.filter { it != HistoryContentFilter.Music && (shortsEnabled || it != HistoryContentFilter.Shorts) }
         }
 
     LazyRow(
@@ -203,7 +203,7 @@ internal fun HistoryList(
                         }
                     }
 
-                    HistoryContentFilter.All -> {
+                    HistoryContentFilter.All, HistoryContentFilter.Music -> {
                         val shorts = sectionEntries.filter { it.isShort && !it.isMusic }
                         val regular = sectionEntries.filter { !it.isShort || it.isMusic }
 
@@ -322,7 +322,11 @@ internal fun HistoryEntryRow(
         onRemove = { onRemove(entry) },
         showWatchProgress = true,
         modifier = modifier,
-        subtitle = entry.channelName.takeIf { it.isNotBlank() },
+        subtitle =
+            listOf(
+                entry.channelName,
+                if (entry.position >= 1000L) "Stopped at ${io.github.aedev.flow.ui.components.home.formatVideoClock(entry.position)}" else "",
+            ).filter { it.isNotBlank() }.joinToString(" · ").takeIf { it.isNotBlank() },
         durationSeconds = (entry.duration / 1000L).toInt(),
         thumbnailWidth = thumbnailWidth,
     ) {
@@ -381,6 +385,7 @@ internal fun HistoryContentFilter.label(): String =
         HistoryContentFilter.Videos -> stringResource(R.string.history_tab_videos)
         HistoryContentFilter.Shorts -> stringResource(R.string.history_tab_shorts)
         HistoryContentFilter.LocalVideos -> stringResource(R.string.history_tab_local_videos)
+        HistoryContentFilter.Music -> "Music"
     }
 
 @Composable
