@@ -1,5 +1,8 @@
 package io.github.aedev.flow.ui
 
+import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.ui.components.layout.navigation.FlowTab
+
 /**
  * The restored mini player setting is about a session brought back from last time. A song already
  * running in this one keeps its mini player, for example after leaving the app and coming back.
@@ -61,4 +64,34 @@ internal data class RemoteSlot(
             ActiveMiniPlayer.Music -> offered && musicDismissed && !hasVideo && !onShortsPlayer
             else -> false
         }
+}
+
+/** Tabs on the video side of the app. A song keeps playing there, but its player stays out of view. */
+internal fun isVideoSideTab(tab: FlowTab?): Boolean =
+    tab == FlowTab.Home || tab == FlowTab.Shorts || tab == FlowTab.Subscriptions || tab == FlowTab.Explore
+
+/**
+ * The video that was open when a song took over. Starting a song stops the video; when the song is
+ * stopped, that video comes back where it was, unless the user opened another video in between.
+ */
+internal class VideoResumeAfterMusic {
+    var saved: Video? = null
+        private set
+
+    /** A song started while [video] (if any) was open. */
+    fun onMusicStarted(video: Video?) {
+        if (video != null) saved = video
+    }
+
+    /** The user opened a video themselves, so the one waiting is no longer the last played. */
+    fun onVideoOpened() {
+        saved = null
+    }
+
+    /** The song stopped. Returns the video to bring back, once, or null. */
+    fun onMusicStopped(videoIsOpen: Boolean): Video? {
+        val video = saved
+        saved = null
+        return video.takeIf { !videoIsOpen }
+    }
 }

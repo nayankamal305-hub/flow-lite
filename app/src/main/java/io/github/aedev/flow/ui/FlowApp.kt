@@ -290,6 +290,7 @@ fun FlowApp(
 
         val currentMusicTrack by EnhancedMusicPlayerManager.currentTrack.collectAsStateWithLifecycle()
         var suppressMusicMiniAfterVideo by remember { mutableStateOf(false) }
+        val videoResume = remember { VideoResumeAfterMusic() }
         val openMusicPlayerOnPlay = preferences.openMusicPlayerOnPlay.collectAsState(initial = false)
         // Shows the player for a song that just started, without a route: a navigation here used to
         // swap the page out and back for a frame, which the mini player now leaves in view.
@@ -299,6 +300,7 @@ fun FlowApp(
                     // One player at a time: a video still cached, even one playing in the
                     // background, would keep the music from showing its own mini player.
                     if (playerViewModel.uiState.value.cachedVideo != null) {
+                        videoResume.onMusicStarted(playerViewModel.uiState.value.cachedVideo)
                         playerVisible = false
                         playerViewModel.clearVideo()
                     }
@@ -310,6 +312,14 @@ fun FlowApp(
                     }
                 }
             }
+        // A video the user opens is the new last played one; a stopped song hands the old one back.
+        LaunchedEffect(activeVideo?.id) { if (activeVideo != null) videoResume.onVideoOpened() }
+        LaunchedEffect(currentMusicTrack == null) {
+            if (currentMusicTrack != null) return@LaunchedEffect
+            kotlinx.coroutines.delay(400)
+            val back = videoResume.onMusicStopped(videoIsOpen = playerViewModel.uiState.value.cachedVideo != null)
+            if (back != null) playerViewModel.playVideo(back, userOpened = false)
+        }
         val playOn = LocalPlayOn.current
         LaunchedEffect(playOn, onMusicStarted) { playOn?.musicStarted?.collect { onMusicStarted() } }
         FlowMusicSheetEffects(
@@ -359,7 +369,7 @@ fun FlowApp(
                 videoInBackground = playerUiState.isBackgroundPlaybackMode,
                 onShortsPlayer = isShortsPlayerRoute,
                 hasMusic = currentMusicTrack != null,
-                musicSuppressed = suppressMusicMiniAfterVideo,
+                musicSuppressed = suppressMusicMiniAfterVideo || isVideoSideTab(currentTab),
                 remoteSession = remote.session,
             )
         val isMusicSheetShown = activeMiniPlayer == ActiveMiniPlayer.Music
