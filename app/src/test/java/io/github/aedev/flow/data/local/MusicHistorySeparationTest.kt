@@ -3,6 +3,7 @@ package io.github.aedev.flow.data.local
 import android.app.Application
 import androidx.room.Room
 import io.github.aedev.flow.data.local.entity.WatchHistoryEntity
+import io.github.aedev.flow.data.music.model.toMusicTrack
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -73,5 +74,27 @@ class MusicHistorySeparationTest {
             history.touchHistoryEntry(videoId = "songY", title = "Song Y", isMusic = true)
             assertTrue("songY" in history.getMusicHistoryFlow().first().map { it.videoId })
             assertTrue("songY" !in history.getVideoHistoryFlow().first().map { it.videoId })
+        }
+
+    @Test
+    fun `a song played with the video player on lands in music section history only`() =
+        runTest {
+            val app = RuntimeEnvironment.getApplication()
+            val history = ViewHistory.getInstance(app)
+            val song =
+                io.github.aedev.flow.data.model.Video(
+                    id = "songZ", title = "Song Z", channelName = "Artist", channelId = "ch",
+                    thumbnailUrl = "", duration = 200, viewCount = 0, uploadDate = "", isMusic = true,
+                )
+            io.github.aedev.flow.data.music.PlaylistRepository(app).addToHistory(
+                song.toMusicTrack(),
+            )
+            history.touchHistoryEntry(videoId = song.id, title = song.title, isMusic = song.isMusic)
+            history.savePlaybackPosition(song.id, 1_000L, 200_000L, song.title, "", "Artist", isMusic = song.isMusic)
+
+            val musicSection = io.github.aedev.flow.data.music.PlaylistRepository(app).history.first().map { it.videoId }
+            assertTrue("songZ" in musicSection)
+            assertTrue("songZ" in history.getMusicHistoryFlow().first().map { it.videoId })
+            assertTrue("songZ" !in history.getVideoHistoryFlow().first().map { it.videoId })
         }
 }

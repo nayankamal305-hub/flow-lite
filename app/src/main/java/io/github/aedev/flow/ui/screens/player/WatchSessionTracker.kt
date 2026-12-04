@@ -7,6 +7,8 @@ import io.github.aedev.flow.data.local.CachedHomeVideo
 import io.github.aedev.flow.data.local.HomeFeedCacheRepository
 import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.data.music.PlaylistRepository
+import io.github.aedev.flow.data.music.model.toMusicTrack
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.recommendation.InteractionType
 import io.github.aedev.flow.data.repository.YouTubeRepository
@@ -162,6 +164,8 @@ internal class WatchSessionTracker(
     fun saveHistoryEntry(video: Video) {
         if (video.id.startsWith("recovered_")) return
         scope.launch {
+            // A song opened in the video player belongs to the music history, which the music section reads.
+            if (video.isMusic) runCatching { PlaylistRepository(context).addToHistory(video.toMusicTrack()) }
             viewHistory.touchHistoryEntry(
                 videoId = video.id,
                 duration = if (video.duration > 0) video.duration * 1000L else 0L,
