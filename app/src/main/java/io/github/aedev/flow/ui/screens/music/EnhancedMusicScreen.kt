@@ -77,6 +77,7 @@ fun EnhancedMusicScreen(
     onPlaylistClick: (String) -> Unit = {},
     onAllPlaylistsClick: () -> Unit = {},
     onAllSubscriptionsClick: () -> Unit = {},
+    onMusicHistoryClick: () -> Unit = {},
     showRecognize: Boolean = true,
     viewModel: MusicViewModel = sharedMusicViewModel(),
     libraryViewModel: MusicHomeLibraryViewModel = hiltViewModel(),
@@ -264,6 +265,12 @@ fun EnhancedMusicScreen(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(top = topPadding, bottom = flowBottomContentPadding(FeedBottomClearance)),
                         ) {
+                            item(key = "music_last_played") {
+                                MusicLastPlayedCard(
+                                    onResume = { track -> onSongClick(track, listOf(track), "history") },
+                                    onHistory = onMusicHistoryClick,
+                                )
+                            }
                             musicHomeFeed(
                                 uiState = uiState,
                                 sectionOrder = sectionOrder,

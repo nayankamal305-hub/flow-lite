@@ -362,8 +362,6 @@ fun FlowApp(
         }
 
         val remote = remoteSlot()
-        // Each side shows only its own player: the mini video stays out of the music tab, and returns on the video side.
-        val hidesVideoOnMusicSide = isMusicSideTab(currentTab) && playerSheetState.currentValue == PlayerSheetValue.Collapsed
         val activeMiniPlayer =
             resolveActiveMiniPlayer(
                 hasVideo = playerUiState.cachedVideo != null,
@@ -371,8 +369,7 @@ fun FlowApp(
                 videoInBackground = playerUiState.isBackgroundPlaybackMode,
                 onShortsPlayer = isShortsPlayerRoute,
                 hasMusic = currentMusicTrack != null,
-                musicSuppressed = suppressMusicMiniAfterVideo || isVideoSideTab(currentTab),
-                videoHidden = hidesVideoOnMusicSide,
+                musicSuppressed = suppressMusicMiniAfterVideo,
                 remoteSession = remote.session,
             )
         val isMusicSheetShown = activeMiniPlayer == ActiveMiniPlayer.Music
@@ -564,7 +561,6 @@ fun FlowApp(
             playerVisibleState = playerVisibleState,
             playerSheetState = playerSheetState,
             activeVideo = activeVideo,
-            hideVideoUi = hidesVideoOnMusicSide,
             isShortsPlayerRoute = isShortsPlayerRoute,
             bottomPadding = bottomPaddingTarget,
             startInset = if (usesNavigationRail && isNavigationRailVisible) navigationRailWidth else 0.dp,

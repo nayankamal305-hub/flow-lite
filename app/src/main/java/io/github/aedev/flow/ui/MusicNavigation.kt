@@ -27,6 +27,17 @@ internal fun NavGraphBuilder.musicRoutes(
     defaultStartRoute: String,
     onMusicStarted: () -> Unit,
 ) {
+    page("musicHistory") {
+        val musicPlayerViewModel = sharedMusicPlayerViewModel()
+        io.github.aedev.flow.ui.screens.music.MusicHistoryScreen(
+            onBack = { navController.popBackStack() },
+            onSongClick = { track, queue ->
+                musicPlayerViewModel.loadAndPlayTrack(track, queue, "History")
+                onMusicStarted()
+            },
+        )
+    }
+
     page("music") {
         val musicPlayerViewModel = sharedMusicPlayerViewModel()
 
@@ -53,6 +64,7 @@ internal fun NavGraphBuilder.musicRoutes(
                 mediaNavigator.openAlbum(albumId)
             },
             onPlaylistClick = mediaNavigator::openMusicPlaylist,
+            onMusicHistoryClick = { navController.navigate("musicHistory") },
             onAllPlaylistsClick = {
                 navController.navigate("playlists?kind=${io.github.aedev.flow.ui.components.shared.MediaKind.Music.name}")
             },
