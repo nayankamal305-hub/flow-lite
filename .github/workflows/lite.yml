@@ -19,7 +19,7 @@ jobs:
         env:
           NIGHTLY_KS_B64: ${{ secrets.NIGHTLY_KS_B64 }}
       - name: Unit tests (history)
-        run: ./gradlew :app:testGithubNightlyUnitTest --tests '*WatchHistoryClearTest' --tests '*HistoryViewModelTest' --no-daemon --stacktrace
+        run: ./gradlew :app:testGithubDebugUnitTest --tests '*WatchHistoryClearTest' --tests '*HistoryViewModelTest' --no-daemon --stacktrace
       - name: Build
         run: ./gradlew :app:assembleGithubNightly --no-daemon --stacktrace
         env:
