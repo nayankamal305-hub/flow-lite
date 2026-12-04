@@ -380,9 +380,7 @@ internal fun HistoryContentFilter.label(): String =
         HistoryContentFilter.All -> stringResource(R.string.view_all_button_label)
         HistoryContentFilter.Videos -> stringResource(R.string.history_tab_videos)
         HistoryContentFilter.Shorts -> stringResource(R.string.history_tab_shorts)
-        HistoryContentFilter.Music -> stringResource(R.string.nav_music)
         HistoryContentFilter.LocalVideos -> stringResource(R.string.history_tab_local_videos)
-        HistoryContentFilter.LocalMusic -> stringResource(R.string.history_tab_local_music)
     }
 
 @Composable

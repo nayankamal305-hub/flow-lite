@@ -43,19 +43,15 @@ enum class HistoryContentFilter {
     All,
     Videos,
     Shorts,
-    Music,
     LocalVideos,
-    LocalMusic,
     ;
 
     fun matches(entry: VideoHistoryEntry): Boolean =
         when (this) {
-            All -> !entry.isLocal
+            All -> !entry.isMusic && !entry.isLocal
             Videos -> !entry.isMusic && !entry.isShort && !entry.isLocal
             Shorts -> !entry.isMusic && entry.isShort && !entry.isLocal
-            Music -> entry.isMusic && !entry.isLocal
             LocalVideos -> entry.isLocal && !entry.isMusic
-            LocalMusic -> entry.isLocal && entry.isMusic
         }
 }
 

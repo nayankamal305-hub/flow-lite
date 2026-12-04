@@ -244,7 +244,7 @@ class HomeViewModel
                                 result.continueWatchingIds,
                             )
                         }
-                    result to orderContinueWatching(result.continueWatchingIds, entries)
+                    result to orderContinueWatching(result.continueWatchingIds, entries).filter { !it.isMusic }
                 }.collect { (result, continueWatching) ->
                     session.watchedVideoIds.value = result.watchedVideoIds
                     session.watchedShortIds.value = result.watchedShortIds
