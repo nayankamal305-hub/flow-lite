@@ -102,7 +102,8 @@ internal fun FlowPlayerSessionEffects(
                         }
 
                         BackgroundPlaybackPolicy.shouldCollapseToAudioBar(
-                            minimizeToAudioBar = minimizeToAudioBar,
+                            // A collapsed video stays a floating video; it never turns into a sound-only bar by itself.
+                            minimizeToAudioBar = false,
                             isBackgroundPlaybackMode = playerUiState.isBackgroundPlaybackMode,
                             isRestoredSession = playerUiState.isRestoredSession,
                             hasVideo = playerUiState.cachedVideo != null,
