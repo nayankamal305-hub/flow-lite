@@ -134,7 +134,7 @@ internal class HomeFeedLoader(
             scope.launch(PerformanceDispatcher.networkIO) {
                 try {
                     if (playerPreferences.homeSubscriptionsOnly.first()) {
-                        loadSubscriptionsOnly()
+                        loadSubscriptionsOnly(forceRefresh)
                         return@launch
                     }
                     session.discoveryQueries.clear()
@@ -450,7 +450,7 @@ internal class HomeFeedLoader(
      * screen stays, still loading more, and the viewer is told the refresh failed (#1317).
      */
     /** Home as a plain subscriptions feed: cached uploads at once, partial results while refreshing, never an endless spinner. */
-    private suspend fun loadSubscriptionsOnly() {
+    private suspend fun loadSubscriptionsOnly(force: Boolean) {
         fun render(
             videos: List<Video>,
             refreshing: Boolean,
@@ -475,7 +475,7 @@ internal class HomeFeedLoader(
         try {
             val watched = { session.watchedVideoIds.value }
             val cached = subscriptionFeedRepository.observeFeed(null).first().subscriptionsOnlyFeed(watched())
-            val plan = subscriptionFeedRepository.planAllRefresh(false)
+            val plan = subscriptionFeedRepository.planAllRefresh(force)
             if (cached.isEmpty() && plan.channelIds.isEmpty() && subscriptionFeedRepository.planAllRefresh(true).channelIds.isEmpty()) {
                 render(emptyList(), refreshing = false, error = appContext.getString(R.string.home_subs_only_empty))
                 return
