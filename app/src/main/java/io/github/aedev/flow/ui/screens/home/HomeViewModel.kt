@@ -311,6 +311,13 @@ class HomeViewModel
             }
 
             viewModelScope.launch {
+                playerPreferences.homeSubscriptionsOnly
+                    .distinctUntilChanged()
+                    .drop(1)
+                    .collect { reloadFeed() }
+            }
+
+            viewModelScope.launch {
                 playerPreferences.homeSubscriptionsEnabled
                     .distinctUntilChanged()
                     .drop(1)

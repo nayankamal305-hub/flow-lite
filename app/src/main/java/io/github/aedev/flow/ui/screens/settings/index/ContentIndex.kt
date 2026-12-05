@@ -73,6 +73,14 @@ internal object ContentIndex {
             section = R.string.settings_section_home,
             destination = page,
         )
+    val homeSubscriptionsOnly =
+        SettingEntry(
+            key = "content.home.subscriptions_only",
+            title = R.string.content_settings_home_subs_only_title,
+            summary = R.string.content_settings_home_subs_only_subtitle,
+            section = R.string.settings_section_home,
+            destination = page,
+        )
     val hideWatchedHome =
         SettingEntry(
             key = "content.home.hide_watched",
@@ -349,6 +357,7 @@ internal object ContentIndex {
             continueWatching,
             homeShortsShelf,
             homeSubscriptions,
+            homeSubscriptionsOnly,
             hideWatchedHome,
             subsVideos,
             subsShorts,

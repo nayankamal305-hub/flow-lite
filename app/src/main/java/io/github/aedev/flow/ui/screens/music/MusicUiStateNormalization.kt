@@ -18,10 +18,14 @@ import io.github.aedev.flow.data.recommendation.music.isHiddenAuthor
 internal fun MusicUiState.withHiddenArtists(
     hidden: Set<String>,
     ai: AiListMatcher = AiListMatcher.NONE,
+    languages: Set<String> = emptySet(),
 ): MusicUiState {
-    if (hidden.isEmpty() && !ai.isMusicActive) return this
+    if (hidden.isEmpty() && !ai.isMusicActive && languages.isEmpty()) return this
 
-    fun MusicTrack.isHidden() = isHiddenArtist(hidden) || ai.hides(this)
+    fun MusicTrack.isHidden() =
+        isHiddenArtist(hidden) || ai.hides(this) ||
+            !io.github.aedev.flow.data.recommendation.music.MusicLanguageFilter
+                .admits(this, languages)
 
     fun MusicPlaylist.isHidden() = isHiddenAuthor(hidden) || ai.hides(this)
 

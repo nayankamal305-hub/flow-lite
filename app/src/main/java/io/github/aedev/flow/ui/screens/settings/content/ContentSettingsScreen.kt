@@ -72,6 +72,7 @@ internal fun ContentSettingsScreen(
             switch(ContentIndex.continueWatching, viewModel.continueWatching, viewModel::setContinueWatching)
             switch(ContentIndex.homeShortsShelf, viewModel.homeShortsShelf, viewModel::setHomeShortsShelf, enabled = shortsContent)
             switch(ContentIndex.homeSubscriptions, viewModel.homeSubscriptions, viewModel::setHomeSubscriptions)
+            switch(ContentIndex.homeSubscriptionsOnly, viewModel.homeSubscriptionsOnly, viewModel::setHomeSubscriptionsOnly)
             switch(ContentIndex.hideWatchedHome, viewModel.hideWatchedHome, viewModel::setHideWatchedHome)
         }
         group(key = "content.music", header = R.string.screen_title_music) {

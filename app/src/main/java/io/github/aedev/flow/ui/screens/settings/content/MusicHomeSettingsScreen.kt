@@ -19,7 +19,13 @@ internal fun MusicHomeSettingsScreen(
     viewModel: MusicHomeSettingsViewModel = hiltViewModel(),
 ) {
     val hidden by viewModel.hidden.collectAsStateWithLifecycle()
+    val languages by viewModel.languages.collectAsStateWithLifecycle()
     SettingsPage(title = stringResource(R.string.settings_music_home_title), onBack = onBack, highlight = highlight) {
+        group(key = "music_home.languages", header = R.string.settings_music_languages_header) {
+            MusicHomeIndex.languages.forEach { (code, entry) ->
+                switch(entry, checked = code in languages, onCheckedChange = { viewModel.setLanguage(code, it) })
+            }
+        }
         group(key = "music_home.sections", header = R.string.settings_music_home_sections) {
             MusicHomeShelf.entries.forEach { shelf ->
                 switch(MusicHomeIndex.entry(shelf), checked = shelf !in hidden, onCheckedChange = { viewModel.setShown(shelf, it) })

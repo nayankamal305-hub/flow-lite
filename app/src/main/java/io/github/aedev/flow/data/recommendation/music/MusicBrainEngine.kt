@@ -21,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
@@ -51,6 +52,7 @@ class MusicBrainEngine
         companion object {
             private const val TAG = "MusicBrainEngine"
             private const val SAVE_DEBOUNCE_MS = 5000L
+            private const val FAVOURITES_TTL_MS = 2 * 60 * 1000L
         }
 
         private val storage = MusicBrainStorage(appContext)
@@ -226,20 +228,64 @@ class MusicBrainEngine
             surface: String,
         ): List<MusicTrack> {
             val ai = aiList.currentMatcher()
-            val tracks = if (ai.isMusicActive) candidates.filterNot(ai::hides) else candidates
+            val chosenLanguages = runCatching { playerPreferences.musicLanguages.first() }.getOrDefault(emptySet())
+            val tracks =
+                MusicLanguageFilter.filter(
+                    if (ai.isMusicActive) candidates.filterNot(ai::hides) else candidates,
+                    chosenLanguages,
+                )
             if (tracks.isEmpty()) return tracks
             ensureInitialized()
-            return withContext(Dispatchers.Default) {
-                mutex.withLock {
-                    if (tracks.size == 1) {
-                        val key = tracks[0].primaryArtistKey()
-                        if (brain.isArtistBlocked(key)) emptyList() else tracks
-                    } else {
-                        val inputs = tracks.map { MusicRankInput(trackId = it.videoId, artistKey = it.primaryArtistKey()) }
-                        MusicBrainRanker.rank(brain, inputs, surface, System.currentTimeMillis()).map { tracks[it] }
+            val ranked =
+                withContext(Dispatchers.Default) {
+                    mutex.withLock {
+                        if (tracks.size == 1) {
+                            val key = tracks[0].primaryArtistKey()
+                            if (brain.isArtistBlocked(key)) emptyList() else tracks
+                        } else {
+                            val inputs = tracks.map { MusicRankInput(trackId = it.videoId, artistKey = it.primaryArtistKey()) }
+                            MusicBrainRanker.rank(brain, inputs, surface, System.currentTimeMillis()).map { tracks[it] }
+                        }
                     }
                 }
-            }
+            return if (surface == "radio" || surface == "quick_picks") favouritesFirst(ranked) else ranked
+        }
+
+        @Volatile private var favouriteCache: Pair<Long, MusicFavourites>? = null
+
+        /** Liked songs' artists and followed music artists, read at most every two minutes. */
+        private suspend fun favourites(): MusicFavourites {
+            val now = System.currentTimeMillis()
+            favouriteCache?.takeIf { now - it.first < FAVOURITES_TTL_MS }?.let { return it.second }
+            val loaded =
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        val liked = io.github.aedev.flow.data.local.LikedVideosRepository.getInstance(appContext).getLikedMusicFlow().first()
+                        val subs =
+                            io.github.aedev.flow.data.local.SubscriptionRepository
+                                .getInstance(appContext)
+                                .getAllSubscriptions()
+                                .first()
+                                .filter { it.isMusic }
+                        MusicFavourites(
+                            ids = (liked.mapNotNull { it.channelId } + subs.map { it.channelId }).filter { it.isNotBlank() }.toSet(),
+                            names = (liked.map { it.channelName } + subs.map { it.channelName }).map { it.trim().lowercase() }.filter { it.isNotBlank() }.toSet(),
+                        )
+                    }.getOrDefault(MusicFavourites())
+                }
+            favouriteCache = now to loaded
+            return loaded
+        }
+
+        /**
+         * Up next and Quick Picks lean on what the viewer likes and follows: songs by liked-song artists and
+         * followed artists come two for every one other song, in the brain's order within each group.
+         */
+        private suspend fun favouritesFirst(ranked: List<MusicTrack>): List<MusicTrack> {
+            if (ranked.size < 3) return ranked
+            val fav = favourites()
+            if (fav.isEmpty()) return ranked
+            return MusicFavourites.interleave(ranked, fav)
         }
 
         /**

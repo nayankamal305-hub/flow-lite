@@ -5393,6 +5393,20 @@
     <string name="settings_music_home_title">Music home</string>
     <string name="settings_music_home_summary">Choose the sections the music home shows</string>
     <string name="settings_music_home_sections">Sections</string>
+    <string name="settings_music_languages_header" translatable="false">Song languages (turn on the ones you want; all off shows every language)</string>
+    <string name="settings_music_lang_hi" translatable="false">Hindi</string>
+    <string name="settings_music_lang_pa" translatable="false">Punjabi</string>
+    <string name="settings_music_lang_bho" translatable="false">Bhojpuri / Haryanvi</string>
+    <string name="settings_music_lang_mr" translatable="false">Marathi</string>
+    <string name="settings_music_lang_gu" translatable="false">Gujarati</string>
+    <string name="settings_music_lang_bn" translatable="false">Bengali</string>
+    <string name="settings_music_lang_ta" translatable="false">Tamil</string>
+    <string name="settings_music_lang_te" translatable="false">Telugu</string>
+    <string name="settings_music_lang_ml" translatable="false">Malayalam</string>
+    <string name="settings_music_lang_kn" translatable="false">Kannada</string>
+    <string name="settings_music_lang_summary" translatable="false">Shown in recommendations, autoplay and up next. Songs whose language cannot be told are kept.</string>
+    <string name="content_settings_home_subs_only_title" translatable="false">Home: followed channels only</string>
+    <string name="content_settings_home_subs_only_subtitle" translatable="false">Home shows the newest videos from channels you follow, like a subscriptions feed, with no guessed recommendations</string>
     <string name="settings_library_summary">Choose the sections Library shows</string>
     <string name="onboarding_step_artists">Artists</string>
     <string name="onboarding_artists_title">Pick some artists</string>

@@ -118,8 +118,14 @@ class MusicViewModel
             )
 
         val uiState: StateFlow<MusicUiState> =
-            combine(_uiState, homeChipFeed.page, musicBrain.hiddenArtists, aiList.matcher) { state, chipPage, hidden, ai ->
-                state.copy(homeChipPage = chipPage).withHiddenArtists(hidden, ai).withUniqueLazyContent()
+            combine(
+                _uiState,
+                homeChipFeed.page,
+                musicBrain.hiddenArtists,
+                aiList.matcher,
+                playerPreferences.musicLanguages,
+            ) { state, chipPage, hidden, ai, languages ->
+                state.copy(homeChipPage = chipPage).withHiddenArtists(hidden, ai, languages).withUniqueLazyContent()
             }.flowOn(PerformanceDispatcher.parsing)
                 .stateIn(
                     scope = viewModelScope,

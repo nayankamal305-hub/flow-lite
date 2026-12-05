@@ -164,3 +164,16 @@ internal fun List<GraphCandidate>.filterWatchedGraph(watchedIds: Set<String>): L
     if (watchedIds.isEmpty()) return this
     return filter { !watchedIds.contains(it.video.id) }
 }
+
+/** Followed-channel uploads for the subscriptions-only Home: no shorts or upcoming premieres, newest first, watched ones dropped. */
+internal fun List<Video>.subscriptionsOnlyFeed(
+    watchedIds: Set<String>,
+    limit: Int = 150,
+): List<Video> =
+    asSequence()
+        .filter { !it.isShort && !it.isUpcoming && (it.duration > 0 || it.isLive) }
+        .distinctBy { it.id }
+        .toList()
+        .filterWatched(watchedIds)
+        .sortedByDescending { it.timestamp }
+        .take(limit)

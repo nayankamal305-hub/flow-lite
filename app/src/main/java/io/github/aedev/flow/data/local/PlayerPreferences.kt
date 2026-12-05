@@ -366,6 +366,8 @@ class PlayerPreferences(
         val MUSIC_CROSSFADE_MANUAL_SKIP = booleanPreferencesKey("music_crossfade_manual_skip")
         val RECAP_SOURCE = stringPreferencesKey("recap_source")
         val HIDDEN_MUSIC_HOME_SHELVES = stringSetPreferencesKey("hidden_music_home_shelves")
+        val MUSIC_LANGUAGES = stringSetPreferencesKey("music_languages")
+        val HOME_SUBSCRIPTIONS_ONLY = booleanPreferencesKey("home_subscriptions_only")
         val HIDDEN_LIBRARY_SECTIONS = stringSetPreferencesKey("hidden_library_sections")
         val SPEED_PER_CHANNEL = booleanPreferencesKey("speed_per_channel")
         val CHANNEL_PLAYBACK_SPEEDS = stringSetPreferencesKey("channel_playback_speeds")
@@ -3364,6 +3366,34 @@ class PlayerPreferences(
     suspend fun setRememberPlaybackSpeed(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.REMEMBER_PLAYBACK_SPEED] = enabled
+        }
+    }
+
+    /** Languages the viewer wants in music recommendations, autoplay and up next; empty shows every language. */
+    val musicLanguages: Flow<Set<String>> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.MUSIC_LANGUAGES].orEmpty() }
+            .distinctUntilChanged()
+
+    suspend fun setMusicLanguage(
+        code: String,
+        chosen: Boolean,
+    ) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            val current = preferences[Keys.MUSIC_LANGUAGES].orEmpty()
+            preferences[Keys.MUSIC_LANGUAGES] = if (chosen) current + code else current - code
+        }
+    }
+
+    /** Home shows the newest uploads of followed channels only, like the Subscriptions feed. */
+    val homeSubscriptionsOnly: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.HOME_SUBSCRIPTIONS_ONLY] ?: true }
+            .distinctUntilChanged()
+
+    suspend fun setHomeSubscriptionsOnly(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.HOME_SUBSCRIPTIONS_ONLY] = enabled
         }
     }
 

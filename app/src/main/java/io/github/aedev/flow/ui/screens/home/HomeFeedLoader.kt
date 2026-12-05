@@ -132,6 +132,10 @@ internal class HomeFeedLoader(
         feedJob =
             scope.launch(PerformanceDispatcher.networkIO) {
                 try {
+                    if (playerPreferences.homeSubscriptionsOnly.first()) {
+                        loadSubscriptionsOnly()
+                        return@launch
+                    }
                     session.discoveryQueries.clear()
                     session.searchPages.reset()
                     // A refresh restarts the discovery tree at its roots (broad pass);
@@ -444,6 +448,43 @@ internal class HomeFeedLoader(
      * offers a refresh instead of filling itself with unrelated content. A feed already on
      * screen stays, still loading more, and the viewer is told the refresh failed (#1317).
      */
+    /** Home as a plain subscriptions feed: cached uploads of followed channels at once, then a refresh of them. */
+    private suspend fun loadSubscriptionsOnly() {
+        suspend fun show(final: Boolean) {
+            val videos = subscriptionFeedRepository.observeFeed(null).first().subscriptionsOnlyFeed(session.watchedVideoIds.value)
+            session.cachedOnScreenIds = null
+            uiState.update {
+                it.copy(
+                    videos = videos,
+                    shorts = emptyList(),
+                    isLoading = !final && videos.isEmpty(),
+                    isRefreshing = false,
+                    hasMorePages = false,
+                    loadMoreFailed = false,
+                    isFlowFeed = true,
+                    error = null,
+                    lastRefreshTime = System.currentTimeMillis(),
+                    pendingFeed = null,
+                )
+            }
+            if (final) {
+                HomeFeedCache.update(videos, emptyList())
+                persistentHomeFeedCache.saveLastFeed(videos)
+            }
+        }
+        try {
+            show(final = false)
+            val plan = subscriptionFeedRepository.planAllRefresh(false)
+            subscriptionFeedRepository.refresh(plan).collect { }
+            show(final = true)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(HOME_LOG_TAG, "Subscriptions-only feed failed", e)
+            settleWithoutFeed(error = appContext.getString(R.string.error_failed_to_load_feed))
+        }
+    }
+
     private fun settleWithoutFeed(error: String?) {
         session.cachedOnScreenIds = null
         var keptFeed = false
