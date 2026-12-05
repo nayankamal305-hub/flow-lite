@@ -65,7 +65,7 @@ object AppModule {
             }.memoryCache {
                 MemoryCache
                     .Builder()
-                    .maxSizePercent(context, 0.04)
+                    .maxSizePercent(context, 0.03)
                     .build()
             }.diskCache {
                 // Coil builds this lazily on its first disk access, off the main thread, so the size

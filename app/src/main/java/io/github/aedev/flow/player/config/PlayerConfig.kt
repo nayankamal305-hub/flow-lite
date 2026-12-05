@@ -24,16 +24,16 @@ object PlayerConfig {
     const val ALLOCATOR_BUFFER_SIZE = 64 * 1024
 
     /** Back buffer duration in milliseconds (10 seconds for instant rewind) */
-    const val BACK_BUFFER_DURATION_MS = 10_000
+    const val BACK_BUFFER_DURATION_MS = 5_000
 
     /** Back buffer duration for low-memory devices. */
     const val LOW_MEMORY_BACK_BUFFER_DURATION_MS = 0
 
     /** The longest max buffer the main player takes, the top of the Custom slider. Bytes stop it sooner. */
-    const val MAX_SAFE_MAIN_BUFFER_MS = 60_000
+    const val MAX_SAFE_MAIN_BUFFER_MS = 45_000
 
     /** Hard runtime cap for main-player min buffer so low-RAM devices do not over-retain media. */
-    const val MAX_SAFE_MAIN_MIN_BUFFER_MS = 15_000
+    const val MAX_SAFE_MAIN_MIN_BUFFER_MS = 12_000
 
     /** Max buffer cap on a device Android flags as low-RAM. */
     const val LOW_MEMORY_MAX_SAFE_MAIN_BUFFER_MS = 18_000
@@ -44,11 +44,11 @@ object PlayerConfig {
     /** App heaps below this get the smallest video buffer; 256 MB is what most phones report. */
     const val SMALL_HEAP_MB = 192
 
-    const val MAIN_TARGET_BUFFER_BYTES = 32 * 1024 * 1024
+    const val MAIN_TARGET_BUFFER_BYTES = 24 * 1024 * 1024
 
     /** Target buffer budgets for heaps under 192 MB (or low-RAM devices) and for 192-384 MB heaps. */
     const val LOW_MEMORY_MAIN_TARGET_BUFFER_BYTES = 4 * 1024 * 1024
-    const val MID_MEMORY_MAIN_TARGET_BUFFER_BYTES = 14 * 1024 * 1024
+    const val MID_MEMORY_MAIN_TARGET_BUFFER_BYTES = 10 * 1024 * 1024
 
     /**
      * A max buffer longer than the stock profiles may hold up to this share of the app heap, since
