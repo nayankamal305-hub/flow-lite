@@ -157,8 +157,7 @@ class FlowApplication :
         // AnchoredDraggableUninitializedException with this on; off, M3 places it a frame later (#2065).
         ComposeMaterial3Flags.isAnchoredDraggableComponentsStrictOffsetCheckEnabled = false
         appContext = applicationContext
-        io.github.aedev.flow.account.YouTubeAccount.restore(this)
-        io.github.aedev.flow.account.YouTubeAccount.maybeAutoSync(this)
+        io.github.aedev.flow.account.YouTubeAccount.wipeLegacySession(this)
         linkedForeground.install()
         breakReminderTimer.install()
         dailyLimitGuard.install()

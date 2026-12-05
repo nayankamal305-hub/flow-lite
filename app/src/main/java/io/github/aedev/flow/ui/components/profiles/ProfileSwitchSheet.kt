@@ -163,21 +163,6 @@ internal fun ProfileSwitchSheet(
                             shape = shape,
                         )
                     },
-                    QuickActionRow("profiles.google") { shape ->
-                        FlowNavRow(
-                            title = "Add Google account",
-                            supportingText = "Sign in to sync subscriptions, likes and history",
-                            onClick = {
-                                sheet.close()
-                                context.startActivity(
-                                    android.content.Intent(context, io.github.aedev.flow.account.AccountSyncActivity::class.java),
-                                )
-                            },
-                            showChevron = false,
-                            leadingIcon = Icons.Outlined.PersonAdd,
-                            shape = shape,
-                        )
-                    },
                 ),
         )
         if (onOpenSettings != null) {
