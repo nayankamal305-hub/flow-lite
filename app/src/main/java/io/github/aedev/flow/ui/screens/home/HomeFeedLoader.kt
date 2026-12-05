@@ -61,6 +61,7 @@ internal class HomeFeedLoader(
 ) {
     private companion object {
         const val SNAPSHOT_FEED_DEBOUNCE_MS = 2_000L
+        const val SUBS_ONLY_REFRESH_TIMEOUT_MS = 40_000L
 
         // Trace section the Home refresh benchmark reads (#1301).
         const val TRACE_WAVE1 = "home.wave1"
@@ -448,35 +449,50 @@ internal class HomeFeedLoader(
      * offers a refresh instead of filling itself with unrelated content. A feed already on
      * screen stays, still loading more, and the viewer is told the refresh failed (#1317).
      */
-    /** Home as a plain subscriptions feed: cached uploads of followed channels at once, then a refresh of them. */
+    /** Home as a plain subscriptions feed: cached uploads at once, partial results while refreshing, never an endless spinner. */
     private suspend fun loadSubscriptionsOnly() {
-        suspend fun show(final: Boolean) {
-            val videos = subscriptionFeedRepository.observeFeed(null).first().subscriptionsOnlyFeed(session.watchedVideoIds.value)
+        fun render(
+            videos: List<Video>,
+            refreshing: Boolean,
+            error: String? = null,
+        ) {
             session.cachedOnScreenIds = null
             uiState.update {
                 it.copy(
                     videos = videos,
                     shorts = emptyList(),
-                    isLoading = !final && videos.isEmpty(),
-                    isRefreshing = false,
+                    isLoading = false,
+                    isRefreshing = refreshing,
                     hasMorePages = false,
                     loadMoreFailed = false,
                     isFlowFeed = true,
-                    error = null,
+                    error = if (videos.isEmpty()) error else null,
                     lastRefreshTime = System.currentTimeMillis(),
                     pendingFeed = null,
                 )
             }
-            if (final) {
+        }
+        try {
+            val watched = { session.watchedVideoIds.value }
+            val cached = subscriptionFeedRepository.observeFeed(null).first().subscriptionsOnlyFeed(watched())
+            val plan = subscriptionFeedRepository.planAllRefresh(false)
+            if (cached.isEmpty() && plan.channelIds.isEmpty() && subscriptionFeedRepository.planAllRefresh(true).channelIds.isEmpty()) {
+                render(emptyList(), refreshing = false, error = appContext.getString(R.string.home_subs_only_empty))
+                return
+            }
+            render(cached, refreshing = true)
+            withTimeoutOrNull(SUBS_ONLY_REFRESH_TIMEOUT_MS) {
+                subscriptionFeedRepository.refresh(plan).collect { progress ->
+                    val partial = progress.videos.subscriptionsOnlyFeed(watched())
+                    if (partial.isNotEmpty()) render(partial, refreshing = true)
+                }
+            }
+            val videos = subscriptionFeedRepository.observeFeed(null).first().subscriptionsOnlyFeed(watched())
+            render(videos, refreshing = false, error = appContext.getString(R.string.home_subs_only_nothing_new))
+            if (videos.isNotEmpty()) {
                 HomeFeedCache.update(videos, emptyList())
                 persistentHomeFeedCache.saveLastFeed(videos)
             }
-        }
-        try {
-            show(final = false)
-            val plan = subscriptionFeedRepository.planAllRefresh(false)
-            subscriptionFeedRepository.refresh(plan).collect { }
-            show(final = true)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {

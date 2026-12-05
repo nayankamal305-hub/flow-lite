@@ -4328,6 +4328,8 @@
     <string name="error_invalid_channel_url">Invalid channel URL</string>
     <string name="error_channel_link_not_found">Couldn\'t find the channel this link points to</string>
     <string name="error_channel_loading_timed_out">Channel loading timed out</string>
+    <string name="home_subs_only_empty" translatable="false">You do not follow any channels yet. Follow some channels to see their newest videos here, or turn off "Home: followed channels only" in Settings > Content.</string>
+    <string name="home_subs_only_nothing_new" translatable="false">No recent videos from your followed channels. Pull down to try again.</string>
     <string name="error_failed_to_load_feed">Failed to load feed</string>
     <string name="error_failed_to_load_channel">Failed to load channel</string>
     <string name="error_failed_to_load_shorts">Failed to load shorts</string>
