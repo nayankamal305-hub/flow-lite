@@ -226,7 +226,10 @@ internal class PlaybackRequestController(
     fun playNext() {
         val handledByPlayer = playerManager.playNext(loadStreamsInPlayer = false)
         if (!handledByPlayer) {
-            uiState.value.relatedVideos.firstOrNull()?.let { nextVideo ->
+            val currentId = uiState.value.cachedVideo?.id ?: playerManager.playerState.value.currentVideoId
+            val related = uiState.value.relatedVideos.filter { it.id != currentId && !it.isShort }
+            val preferred = uiState.value.upNextVideoId?.let { id -> related.firstOrNull { it.id == id } }
+            (preferred ?: related.firstOrNull())?.let { nextVideo ->
                 playVideo(nextVideo, userOpened = false, startPositionMs = null)
                 GlobalPlayerState.setCurrentVideo(nextVideo)
             }
