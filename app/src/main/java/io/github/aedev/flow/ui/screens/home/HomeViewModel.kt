@@ -80,6 +80,7 @@ class HomeViewModel
             HomeFeedSession(
                 subscriptionRepository = subscriptionRepository,
                 playerPreferences = playerPreferences,
+                viewHistory = viewHistory,
                 searchPages = HomeSearchPages({ query, continuation -> repository.searchVideoPage(query, continuation) }),
             )
 

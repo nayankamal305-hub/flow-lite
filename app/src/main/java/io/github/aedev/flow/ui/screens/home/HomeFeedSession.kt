@@ -3,6 +3,7 @@ package io.github.aedev.flow.ui.screens.home
 import io.github.aedev.flow.data.local.HomeFeedCacheFilters
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.SubscriptionRepository
+import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.recommendation.FeedExclusions
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
@@ -21,6 +22,7 @@ internal const val HOME_LOG_TAG = "HomeViewModel"
 internal class HomeFeedSession(
     private val subscriptionRepository: SubscriptionRepository,
     private val playerPreferences: PlayerPreferences,
+    private val viewHistory: ViewHistory,
     val searchPages: HomeSearchPages,
 ) {
     val uiState = MutableStateFlow(HomeUiState())
@@ -51,9 +53,23 @@ internal class HomeFeedSession(
     @Volatile
     var cachedOnScreenIds: Set<String>? = null
 
+    @Volatile private var watchedChannelsCache: Pair<Long, Set<String>>? = null
+
+    /** Channels with at least one video in the watch history, read at most once a minute. */
+    private suspend fun watchedChannels(): Set<String> {
+        val now = System.currentTimeMillis()
+        watchedChannelsCache?.takeIf { now - it.first < 60_000L }?.let { return it.second }
+        val ids =
+            runCatching { viewHistory.getVideoHistoryFlow().first().mapNotNullTo(HashSet()) { it.channelId.takeIf(String::isNotBlank) } }
+                .getOrDefault(emptySet<String>())
+        watchedChannelsCache = now to ids
+        return ids
+    }
+
     suspend fun subscriptionScope(): HomeSubscriptionScope =
-        HomeSubscriptionScope.of(
+        HomeSubscriptionScope.ofWatched(
             subscriptions = subscriptionRepository.getAllSubscriptionIds(),
+            watchedChannels = watchedChannels(),
             showOnHome = playerPreferences.homeSubscriptionsEnabled.first(),
         )
 

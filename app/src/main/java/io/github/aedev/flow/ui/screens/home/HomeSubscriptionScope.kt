@@ -9,6 +9,21 @@ internal data class HomeSubscriptionScope(
     val hidden: Set<String>,
 ) {
     companion object {
+        /**
+         * [of], but a followed channel the viewer has never watched is kept out of Home altogether:
+         * only followed channels with at least one video in the watch history are boosted. With no
+         * watch history yet nothing is hidden, so a new install still shows its subscriptions.
+         */
+        fun ofWatched(
+            subscriptions: Set<String>,
+            watchedChannels: Set<String>,
+            showOnHome: Boolean,
+        ): HomeSubscriptionScope {
+            if (!showOnHome || watchedChannels.isEmpty()) return of(subscriptions, showOnHome)
+            val watched = subscriptions.filterTo(HashSet()) { it in watchedChannels }
+            return HomeSubscriptionScope(boosted = watched, hidden = subscriptions - watched)
+        }
+
         fun of(
             subscriptions: Set<String>,
             showOnHome: Boolean,
