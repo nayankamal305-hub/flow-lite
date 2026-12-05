@@ -367,7 +367,7 @@ class PlayerPreferences(
         val RECAP_SOURCE = stringPreferencesKey("recap_source")
         val HIDDEN_MUSIC_HOME_SHELVES = stringSetPreferencesKey("hidden_music_home_shelves")
         val MUSIC_LANGUAGES = stringSetPreferencesKey("music_languages")
-        val HOME_SUBSCRIPTIONS_ONLY = booleanPreferencesKey("home_subscriptions_only")
+        val HOME_SUBSCRIPTIONS_ONLY = booleanPreferencesKey("home_subscriptions_only_v2")
         val HIDDEN_LIBRARY_SECTIONS = stringSetPreferencesKey("hidden_library_sections")
         val SPEED_PER_CHANNEL = booleanPreferencesKey("speed_per_channel")
         val CHANNEL_PLAYBACK_SPEEDS = stringSetPreferencesKey("channel_playback_speeds")
@@ -3388,7 +3388,7 @@ class PlayerPreferences(
     /** Home shows the newest uploads of followed channels only, like the Subscriptions feed. */
     val homeSubscriptionsOnly: Flow<Boolean> =
         context.playerPreferencesDataStore.data
-            .map { preferences -> preferences[Keys.HOME_SUBSCRIPTIONS_ONLY] ?: true }
+            .map { preferences -> preferences[Keys.HOME_SUBSCRIPTIONS_ONLY] ?: false }
             .distinctUntilChanged()
 
     suspend fun setHomeSubscriptionsOnly(enabled: Boolean) {

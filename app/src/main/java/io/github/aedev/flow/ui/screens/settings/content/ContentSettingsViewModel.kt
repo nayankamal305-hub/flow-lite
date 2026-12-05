@@ -27,7 +27,7 @@ class ContentSettingsViewModel
         val continueWatching = preferences.continueWatchingEnabled.asState(true)
         val homeShortsShelf = preferences.homeShortsShelfEnabled.asState(true)
         val homeSubscriptions = preferences.homeSubscriptionsEnabled.asState(true)
-        val homeSubscriptionsOnly = preferences.homeSubscriptionsOnly.asState(true)
+        val homeSubscriptionsOnly = preferences.homeSubscriptionsOnly.asState(false)
         val hideWatchedHome = preferences.hideWatchedVideosFromHome.asState(false)
 
         val subsVideos = preferences.subscriptionShowVideos.asState(true)
