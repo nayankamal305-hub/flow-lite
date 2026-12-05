@@ -367,7 +367,8 @@ internal class HomeFeedLoader(
                         cacheRelatedCandidates(lanes.bestRelated, lanes.relatedMetadata, renderedIds) +
                             cacheCandidates(FeedSource.DISCOVERY, lanes.bestDiscovery, renderedIds)
                     var visibleFeed = emptyList<Video>()
-                    val holdBack = session.cachedOnScreenIds != null
+                    // Fresh cards replace the saved ones as soon as they are ready instead of waiting behind a pill.
+                    val holdBack = false
                     uiState.update { state ->
                         visibleFeed = spacedMix.filterWatched(session.watchedVideoIds.value)
                         val settled =
