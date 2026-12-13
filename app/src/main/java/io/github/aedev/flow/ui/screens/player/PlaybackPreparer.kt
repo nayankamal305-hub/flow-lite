@@ -9,6 +9,7 @@ import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.PlaybackResumePolicy
 import io.github.aedev.flow.player.PlayerRelatedVideosPolicy
 import io.github.aedev.flow.player.live.LivePegPolicy
+import io.github.aedev.flow.player.quality.MeteredVideoCodec
 import io.github.aedev.flow.player.sabr.SabrRoutingPolicy
 import io.github.aedev.flow.player.sabr.integration.SabrStreamInfo
 import io.github.aedev.flow.player.stream.ResolvedCaption
@@ -120,7 +121,7 @@ internal class PlaybackPreparer(
                 hlsUrl = hlsUrl,
                 streamType = StreamType.LIVE_STREAM,
                 startPosition = 0L,
-                preferredVideoCodec = playerPreferences.videoCodecPriority.first(),
+                preferredVideoCodec = MeteredVideoCodec.current(playerPreferences),
                 preferredLiveQualityHeight = preferredDefaultQualityHeight(),
                 liveDvrEnabled = isDvrEnabled,
                 livePegRule = pegRule,

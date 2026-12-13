@@ -12,6 +12,7 @@ import io.github.aedev.flow.data.video.VideoDownloadManager
 import io.github.aedev.flow.di.IoDispatcher
 import io.github.aedev.flow.di.NetworkIoDispatcher
 import io.github.aedev.flow.player.quality.FrameRateLimit
+import io.github.aedev.flow.player.quality.MeteredVideoCodec
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -276,7 +277,7 @@ class PlaybackLoadResolver
                         playerPreferences.defaultQualityCellular.first()
                     },
                 audioLanguage = playerPreferences.preferredAudioLanguage.first(),
-                codecKey = playerPreferences.videoCodecPriority.first(),
+                codecKey = MeteredVideoCodec.current(playerPreferences),
                 subtitleLanguage = playerPreferences.preferredSubtitleLanguage.first(),
                 limitFrameRate30 = playerPreferences.limitFrameRate30.first(),
             )

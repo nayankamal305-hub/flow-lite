@@ -71,6 +71,7 @@ import io.github.aedev.flow.player.quality.AdaptiveLadder
 import io.github.aedev.flow.player.quality.FrameRateLimit
 import io.github.aedev.flow.player.quality.LiveQualityPick
 import io.github.aedev.flow.player.quality.LiveQualitySelection
+import io.github.aedev.flow.player.quality.MeteredVideoCodec
 import io.github.aedev.flow.player.quality.PlayerViewport
 import io.github.aedev.flow.player.quality.QualityManager
 import io.github.aedev.flow.player.quality.VideoDecoderSupport
@@ -2449,7 +2450,7 @@ class EnhancedPlayerManager private constructor() {
             }
         val preferredAudioLanguage = prefs.preferredAudioLanguage.first()
         val preferredSubtitleLanguage = prefs.preferredSubtitleLanguage.first()
-        val preferredCodecKey = prefs.videoCodecPriority.first()
+        val preferredCodecKey = MeteredVideoCodec.current(prefs)
         val extraction = FrameRateLimit.extraction(extracted, prefs.limitFrameRate30.first(), preferredCodecKey)
         val mergedVideoStreams =
             io.github.aedev.flow.player.stream.InnerTubeStreamBridge
@@ -2596,7 +2597,7 @@ class EnhancedPlayerManager private constructor() {
                 }
             val preferredAudioLanguage = prefs.preferredAudioLanguage.first()
             val preferredSubtitleLanguage = prefs.preferredSubtitleLanguage.first()
-            val preferredCodecKey = prefs.videoCodecPriority.first()
+            val preferredCodecKey = MeteredVideoCodec.current(prefs)
             val mergedVideoStreams =
                 io.github.aedev.flow.player.stream.InnerTubeStreamBridge
                     .convertVideoFormats(extraction.videoFormats)

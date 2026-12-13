@@ -13,6 +13,7 @@ import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.innertube.models.response.PlayerResponse
 import io.github.aedev.flow.player.audio.LoudnessGain
 import io.github.aedev.flow.player.quality.FrameRateLimit
+import io.github.aedev.flow.player.quality.MeteredVideoCodec
 import io.github.aedev.flow.player.shorts.ShortsStartupTrace
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
 import io.github.aedev.flow.player.stream.InFlightRequestCoalescer
@@ -121,7 +122,7 @@ class ShortsStreamResolver internal constructor(
         preferredAudioLanguage: String,
     ): ShortPlaybackStreams? {
         ShortsStartupTrace.onRequested(videoId)
-        val codecKey = playerPreferences.videoCodecPriority.first()
+        val codecKey = MeteredVideoCodec.current(playerPreferences)
         val stableVolume = playerPreferences.videoStableVolume.first()
         val limitFrameRate = playerPreferences.limitFrameRate30.first()
         val key = "$videoId|$targetHeight|$preferredAudioLanguage|$codecKey|$stableVolume|$limitFrameRate"

@@ -3,6 +3,7 @@ package io.github.aedev.flow.ui.screens.player
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.VideoQuality
 import io.github.aedev.flow.player.EnhancedPlayerManager
+import io.github.aedev.flow.player.quality.MeteredVideoCodec
 import io.github.aedev.flow.player.stream.MergedPlaybackAssembly
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerUiState
 import io.github.aedev.flow.ui.screens.player.state.applySelectedQuality
@@ -64,7 +65,7 @@ internal class PlaybackSettingsController(
                     innerTubeAudioFormats = state.innerTubeAudioFormats,
                     quality = quality,
                     preferredAudioLanguage = playerPreferences.preferredAudioLanguage.first(),
-                    preferredCodecKey = playerPreferences.videoCodecPriority.first(),
+                    preferredCodecKey = MeteredVideoCodec.current(playerPreferences),
                 )
 
             uiState.value = state.applySelectedQuality(quality, streams.first, streams.second)
