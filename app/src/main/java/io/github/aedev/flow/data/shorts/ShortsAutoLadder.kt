@@ -4,9 +4,11 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.dash.manifest.DashManifest
 import io.github.aedev.flow.innertube.models.response.PlayerResponse
 import io.github.aedev.flow.player.quality.AdaptiveLadder
+import io.github.aedev.flow.player.quality.MeteredVideoCodec
 import io.github.aedev.flow.player.quality.VideoDecoderSupport
 import io.github.aedev.flow.player.resolver.AdaptiveDashManifest
 import io.github.aedev.flow.player.stream.InnerTubeStreamBridge
+import io.github.aedev.flow.player.stream.VideoCodecUtils
 
 /**
  * Auto quality for a reel: every decodable rung of the chosen format's codec, as one DASH source for
@@ -23,5 +25,13 @@ internal fun shortsAutoLadder(
     if (durationSeconds <= 0L) return null
     val streams = InnerTubeStreamBridge.convertVideoFormats(formats.filter { it.url != null })
     val anchor = streams.firstOrNull { it.itagItem?.id == chosen.itag } ?: return null
-    return AdaptiveDashManifest.build(AdaptiveLadder.rungs(anchor, VideoDecoderSupport.forAuto(streams)), durationSeconds)
+    val rungs = AdaptiveLadder.rungs(anchor, VideoDecoderSupport.forAuto(streams))
+    // On mobile data the cheaper encoding must not lift a reel above the height its own setting picked.
+    val capped =
+        if (MeteredVideoCodec.capsAutoHeight(VideoCodecUtils.codecKeyFromStream(anchor))) {
+            AdaptiveLadder.capAt(rungs, VideoCodecUtils.qualityHeightFromStream(anchor))
+        } else {
+            rungs
+        }
+    return AdaptiveDashManifest.build(capped, durationSeconds)
 }

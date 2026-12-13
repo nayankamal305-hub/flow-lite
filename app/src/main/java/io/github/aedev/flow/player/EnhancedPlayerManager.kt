@@ -68,6 +68,7 @@ import io.github.aedev.flow.player.media.MediaLoader
 import io.github.aedev.flow.player.preload.GaplessPreloadController
 import io.github.aedev.flow.player.preload.PreloadTarget
 import io.github.aedev.flow.player.quality.AdaptiveLadder
+import io.github.aedev.flow.player.quality.AutoQualityPolicy
 import io.github.aedev.flow.player.quality.FrameRateLimit
 import io.github.aedev.flow.player.quality.LiveQualityPick
 import io.github.aedev.flow.player.quality.LiveQualitySelection
@@ -324,9 +325,9 @@ class EnhancedPlayerManager private constructor() {
                             .toVideoSessionMetadata()
                             .toMedia3Metadata(),
                     adaptiveLadder =
-                        AdaptiveLadder.forPreload(
+                        preloadLadderFor(
                             resolved.videoStream,
-                            autoLadderStreams(videoStreams),
+                            videoStreams,
                             resolved.preferredCodec,
                         ),
                 )
@@ -2680,7 +2681,7 @@ class EnhancedPlayerManager private constructor() {
         castAudioStreams = data.audioStreams
         subtitleTracks.load(data.enrichedVideo.id, StreamProcessor.processCaptions(data.subtitles), acceptsEmbedded = false)
         resetSubtitleDelayFor(data.enrichedVideo.id)
-        val ladder = AdaptiveLadder.forPreload(data.videoStream, autoLadderStreams(availableVideoStreams), data.preferredCodec)
+        val ladder = preloadLadderFor(data.videoStream, availableVideoStreams, data.preferredCodec)
         currentVideoStream = data.videoStream ?: ladder.lastOrNull() ?: availableVideoStreams.firstOrNull()
         currentAudioStream = data.audioStream
         applySubtitleTrackSelection()
@@ -3771,6 +3772,24 @@ class EnhancedPlayerManager private constructor() {
     /** The streams a preloaded ladder may hold; the same filter Auto applies to the playing video. */
     private fun autoLadderStreams(streams: List<VideoStream>): List<VideoStream> =
         VideoDecoderSupport.forAuto(streams).filter(videoSizeCap::fits)
+
+    /**
+     * The ladder a preloaded or promoted video plays on. On mobile data Auto may not use a rung taller
+     * than H.264 would have carried at this bandwidth, so the ladder stops where Auto's own pick stops:
+     * a video that starts on its own must not spend more bytes than the one that was tapped.
+     */
+    private fun preloadLadderFor(
+        pinned: VideoStream?,
+        streams: List<VideoStream>,
+        preferredCodec: String?,
+    ): List<VideoStream> {
+        val auto = autoLadderStreams(streams)
+        val ladder = AdaptiveLadder.forPreload(pinned, auto, preferredCodec)
+        if (ladder.isEmpty() || !MeteredVideoCodec.capsAutoHeight(preferredCodec)) return ladder
+        val estimate = getBandwidthEstimate().takeIf { it > 0L } ?: PlayerConfig.INITIAL_BANDWIDTH_ESTIMATE
+        val top = AutoQualityPolicy.initialPick(auto, estimate, preferredCodec, judgeByTallestEncoding = true) ?: return ladder
+        return AdaptiveLadder.capAt(ladder, VideoCodecUtils.qualityHeightFromStream(top))
+    }
 
     fun logBandwidthInfo() {
         val mbps = getBandwidthEstimate() / 1_000_000.0

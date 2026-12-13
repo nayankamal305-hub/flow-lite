@@ -45,7 +45,7 @@ internal object MeteredVideoCodec {
      * over a metered network. Without it the cheaper encoding would let Auto climb a height taller than
      * the bandwidth used to carry before, spending more bytes than it did instead of fewer.
      */
-    fun capsAutoHeight(codecKey: String?): Boolean = codecKey == VP9 && NetworkState.isMetered(FlowApplication.appContext)
+    fun capsAutoHeight(codecKey: String?): Boolean = codecKey == VP9 && meteredNow()
 
     /**
      * [preferences]' codec order as every stream pick should use it now. The decoder list is asked on
@@ -53,8 +53,16 @@ internal object MeteredVideoCodec {
      */
     suspend fun current(preferences: PlayerPreferences): String {
         val chosen = preferences.videoCodecPriority.first()
-        if (!NetworkState.isMetered(FlowApplication.appContext)) return chosen
+        if (!meteredNow()) return chosen
         val hardwareVp9 = withContext(Dispatchers.Default) { VideoDecoderSupport.hasHardwareDecoder(MimeTypes.VIDEO_VP9) }
         return preference(preference = chosen, metered = true, hardwareVp9 = hardwareVp9)
     }
+
+    /** The network's answer, false before the application context exists rather than throwing mid-playback. */
+    private fun meteredNow(): Boolean =
+        try {
+            NetworkState.isMetered(FlowApplication.appContext)
+        } catch (_: UninitializedPropertyAccessException) {
+            false
+        }
 }

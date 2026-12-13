@@ -44,6 +44,15 @@ internal object AdaptiveLadder {
         preferredCodec: String?,
     ): List<VideoStream> = if (pinned != null) emptyList() else rungs(anchorFor(streams, preferredCodec), streams)
 
+    /**
+     * [rungs] with every height above [maxHeight] dropped. MeteredVideoCodec caps a mobile-data ladder
+     * with it, so the cheaper encoding cannot lift playback above the height H.264 would have carried.
+     */
+    fun capAt(
+        rungs: List<VideoStream>,
+        maxHeight: Int,
+    ): List<VideoStream> = rungs.filter { VideoCodecUtils.qualityHeightFromStream(it) <= maxHeight }
+
     /** The anchor of a ladder built before the video has had any bandwidth to judge by. */
     private fun anchorFor(
         streams: List<VideoStream>,

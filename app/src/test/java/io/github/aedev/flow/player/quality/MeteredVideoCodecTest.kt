@@ -87,4 +87,23 @@ class MeteredVideoCodecTest {
         assertThat(AutoQualityPolicy.stepUp(current, mixed, 900_000L, MeteredVideoCodec.VP9)).isNotNull()
         assertThat(AutoQualityPolicy.stepUp(current, mixed, 900_000L, MeteredVideoCodec.VP9, judgeByTallestEncoding = true)).isNull()
     }
+
+    @Test
+    fun `a preloaded ladder stops at the height Auto would have carried`() {
+        val preloadLadder = listOf(vp9(360, 226_000), vp9(480, 352_000), vp9(720, 664_000), vp9(1080, 1_158_000))
+        val top = AutoQualityPolicy.initialPick(mixed, 1_000_000L, MeteredVideoCodec.VP9, judgeByTallestEncoding = true)
+
+        val capped = AdaptiveLadder.capAt(preloadLadder, VideoCodecUtils.qualityHeightFromStream(top!!))
+
+        assertThat(capped.map(::height)).containsExactly(360, 480)
+    }
+
+    @Test
+    fun `a reel's ladder is capped at the height its own setting picked`() {
+        val reelLadder = listOf(vp9(480, 352_000), vp9(720, 664_000), vp9(1080, 1_158_000))
+
+        val capped = AdaptiveLadder.capAt(reelLadder, 480)
+
+        assertThat(capped.map(::height)).containsExactly(480)
+    }
 }
