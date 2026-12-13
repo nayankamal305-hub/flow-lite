@@ -10,15 +10,23 @@ import io.github.aedev.flow.player.stream.model.VideoStream
  * so a ladder source and a single-stream source start at the same quality.
  */
 internal object AutoQualityPolicy {
-    /** The tallest quality whose stream fits the budget, in the best-ranked codec at that height. */
+    /**
+     * The tallest quality whose stream fits the budget, in the best-ranked codec at that height.
+     *
+     * [judgeByTallestEncoding] measures each height by its dearest encoding rather than by the one that
+     * will play, so a cheaper codec cannot make a height look affordable that the bandwidth would not
+     * have carried before.
+     */
     fun initialPick(
         streams: List<VideoStream>,
         estimateBps: Long,
         preferredCodec: String?,
+        judgeByTallestEncoding: Boolean = false,
     ): VideoStream? {
         if (streams.isEmpty()) return null
         val budget = (estimateBps * PlayerConfig.AUTO_BANDWIDTH_FRACTION).toLong()
-        val fitting = streams.filter { it.bitrate.toLong() in 1..budget }
+        val cost = heightCost(streams, judgeByTallestEncoding)
+        val fitting = streams.filter { (cost[height(it)] ?: it.bitrate.toLong()) in 1..budget }
         val height = (fitting.ifEmpty { null }?.maxOf(::height)) ?: streams.minOf(::height)
         return streams
             .filter { height(it) == height }
@@ -35,10 +43,12 @@ internal object AutoQualityPolicy {
         streams: List<VideoStream>,
         estimateBps: Long,
         preferredCodec: String?,
+        judgeByTallestEncoding: Boolean = false,
     ): VideoStream? {
         val next = neighbour(current, streams, preferredCodec) { height(it) > height(current) } ?: return null
-        val required = next.bitrate * PlayerConfig.QUALITY_UPGRADE_THRESHOLD
-        return next.takeIf { it.bitrate == 0 || estimateBps > required }
+        val cost = heightCost(streams, judgeByTallestEncoding)[height(next)] ?: next.bitrate.toLong()
+        val required = cost * PlayerConfig.QUALITY_UPGRADE_THRESHOLD
+        return next.takeIf { cost == 0L || estimateBps > required }
     }
 
     /** One quality down, when the estimate has fallen below [PlayerConfig.QUALITY_DOWNGRADE_THRESHOLD] of the current bitrate. */
@@ -77,6 +87,20 @@ internal object AutoQualityPolicy {
                     .thenByDescending { it.bitrate },
             )
     }
+
+    /**
+     * What each height costs: empty when the height is judged by the stream that will play, else the
+     * dearest encoding of that height.
+     */
+    private fun heightCost(
+        streams: List<VideoStream>,
+        tallest: Boolean,
+    ): Map<Int, Long> =
+        if (tallest) {
+            streams.groupBy(::height).mapValues { (_, same) -> same.maxOf { it.bitrate.toLong() } }
+        } else {
+            emptyMap()
+        }
 
     private fun height(stream: VideoStream): Int = VideoCodecUtils.normalizeQualityHeight(VideoCodecUtils.qualityHeightFromStream(stream))
 }

@@ -41,6 +41,13 @@ internal object MeteredVideoCodec {
     }
 
     /**
+     * Whether Auto must judge a height by its dearest encoding: true while playback is on the VP9 order
+     * over a metered network. Without it the cheaper encoding would let Auto climb a height taller than
+     * the bandwidth used to carry before, spending more bytes than it did instead of fewer.
+     */
+    fun capsAutoHeight(codecKey: String?): Boolean = codecKey == VP9 && NetworkState.isMetered(FlowApplication.appContext)
+
+    /**
      * [preferences]' codec order as every stream pick should use it now. The decoder list is asked on
      * a background thread, and only on a metered network, so Wi-Fi playback pays nothing for this.
      */

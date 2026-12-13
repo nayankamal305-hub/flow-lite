@@ -63,6 +63,13 @@ class QualityManager(
 
     var preferredCodecKey: String? = null
 
+    /**
+     * Auto judges a height by its dearest encoding, so the codec MeteredVideoCodec asks for on mobile
+     * data cannot raise the height playback climbs to. The picture then stays the size the bandwidth
+     * would have given before and only the bytes fall.
+     */
+    var judgeHeightByTallestEncoding: Boolean = false
+
     // Track failed streams
     private val failedStreamUrls = mutableSetOf<String>()
     private val failedStreamVariants = mutableSetOf<String>()
@@ -165,7 +172,7 @@ class QualityManager(
      */
     fun selectSmartInitialQuality(): VideoStream? {
         val estimatedBandwidth = bandwidthMeter?.bitrateEstimate ?: PlayerConfig.INITIAL_BANDWIDTH_ESTIMATE
-        val smartStream = AutoQualityPolicy.initialPick(autoStreams(), estimatedBandwidth, preferredCodecKey)
+        val smartStream = AutoQualityPolicy.initialPick(autoStreams(), estimatedBandwidth, preferredCodecKey, judgeHeightByTallestEncoding)
         Log.d(
             TAG,
             "Smart quality selection: bandwidth=${estimatedBandwidth / 1_000_000}Mbps, selected=${smartStream?.let(::qualityHeight)}p",
@@ -175,7 +182,18 @@ class QualityManager(
 
     /** The qualities Auto hands to Media3 around [anchor], or none while a quality is pinned. */
     fun adaptiveLadder(anchor: VideoStream?): List<VideoStream> =
-        if (isAdaptiveQualityEnabled) AdaptiveLadder.rungs(anchor, autoStreams()) else emptyList()
+        if (isAdaptiveQualityEnabled) {
+            val streams = autoStreams()
+            val capped =
+                if (judgeHeightByTallestEncoding && anchor != null) {
+                    streams.filter { qualityHeight(it) <= qualityHeight(anchor) }
+                } else {
+                    streams
+                }
+            AdaptiveLadder.rungs(anchor, capped)
+        } else {
+            emptyList()
+        }
 
     /**
      * Build quality options list for UI.
@@ -320,7 +338,7 @@ class QualityManager(
         }
 
         val estimatedBandwidth = bandwidthMeter?.bitrateEstimate ?: PlayerConfig.INITIAL_BANDWIDTH_ESTIMATE
-        val targetStream = AutoQualityPolicy.initialPick(autoStreams(), estimatedBandwidth, preferredCodecKey)
+        val targetStream = AutoQualityPolicy.initialPick(autoStreams(), estimatedBandwidth, preferredCodecKey, judgeHeightByTallestEncoding)
         Log.d(TAG, "Auto quality: estimated bandwidth ${estimatedBandwidth / 1_000_000}Mbps -> ${targetStream?.let(::qualityHeight)}p")
 
         val heightChanges = targetStream != null && qualityHeight(targetStream) != currentVideoStream?.let(::qualityHeight)
@@ -350,7 +368,7 @@ class QualityManager(
         if (!isAdaptiveQualityEnabled || isAdaptiveLadderActive) return
         val current = currentVideoStream ?: return
         val estimatedBandwidth = bandwidthMeter?.bitrateEstimate ?: return
-        val next = AutoQualityPolicy.stepUp(current, autoStreams(), estimatedBandwidth, preferredCodecKey) ?: return
+        val next = AutoQualityPolicy.stepUp(current, autoStreams(), estimatedBandwidth, preferredCodecKey, judgeHeightByTallestEncoding) ?: return
         Log.d(
             TAG,
             "Adaptive UPGRADE: ${qualityHeight(current)}p -> ${qualityHeight(next)}p (bandwidth: ${estimatedBandwidth / 1_000_000}Mbps)",

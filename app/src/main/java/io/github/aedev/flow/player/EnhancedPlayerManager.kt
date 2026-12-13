@@ -1450,6 +1450,7 @@ class EnhancedPlayerManager private constructor() {
         // Update quality manager with available streams
         qualityManager?.setAvailableStreams(availableVideoStreams)
         qualityManager?.preferredCodecKey = preferredVideoCodec
+        qualityManager?.judgeHeightByTallestEncoding = MeteredVideoCodec.capsAutoHeight(preferredVideoCodec)
         qualityManager?.isDashSource = !currentDashManifestUrl.isNullOrEmpty()
 
         // Quality selection: respect user preference
@@ -2687,6 +2688,7 @@ class EnhancedPlayerManager private constructor() {
         qualityManager?.resetForNewVideo()
         qualityManager?.setAvailableStreams(availableVideoStreams)
         qualityManager?.preferredCodecKey = data.preferredCodec
+        qualityManager?.judgeHeightByTallestEncoding = MeteredVideoCodec.capsAutoHeight(data.preferredCodec)
         qualityManager?.isDashSource = !currentDashManifestUrl.isNullOrEmpty()
         qualityManager?.setCurrentStream(currentVideoStream)
         qualityManager?.setActiveLadder(if (AdaptiveDashManifest.build(ladder, data.durationSeconds) != null) ladder else emptyList())
