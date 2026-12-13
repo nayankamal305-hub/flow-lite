@@ -311,10 +311,12 @@ class EnhancedPlayerManager private constructor() {
             nextVideoPreload = { ctx -> playerFactory.nextVideoPreloadConfiguration(ctx) },
             buildMediaSource = { resolved, ctx ->
                 val videoStreams = StreamProcessor.processVideoStreams(resolved.videoStreams)
+                val listenOnly = audioOnlyMode.isActive && resolved.audioStream != null
                 mediaLoader?.buildPreloadMediaSource(
                     context = ctx,
                     videoStream = resolved.videoStream,
                     audioStream = resolved.audioStream,
+                    audioOnly = listenOnly,
                     availableVideoStreams = videoStreams,
                     dashManifestUrl = resolved.dashManifestUrl,
                     durationSeconds = resolved.durationSeconds,
@@ -325,11 +327,15 @@ class EnhancedPlayerManager private constructor() {
                             .toVideoSessionMetadata()
                             .toMedia3Metadata(),
                     adaptiveLadder =
-                        preloadLadderFor(
-                            resolved.videoStream,
-                            videoStreams,
-                            resolved.preferredCodec,
-                        ),
+                        if (listenOnly) {
+                            emptyList()
+                        } else {
+                            preloadLadderFor(
+                                resolved.videoStream,
+                                videoStreams,
+                                resolved.preferredCodec,
+                            )
+                        },
                 )
             },
             log = { autoNextLog(it) },
@@ -1689,6 +1695,7 @@ class EnhancedPlayerManager private constructor() {
         if (localFilePath != null) {
             Log.d(TAG, "loadMediaInternal: Playing local file: $localFilePath")
             qualityManager?.setActiveLadder(emptyList())
+            audioOnlyMode.markSource(false)
             return mediaLoader?.loadMedia(
                 player = player,
                 context = appContext,
@@ -1728,8 +1735,17 @@ class EnhancedPlayerManager private constructor() {
             Log.w(TAG, "loadMediaInternal: no playable audio/video streams")
             return false
         }
+        // Listening only asks for the audio stream alone; turning video tracks off is not enough,
+        // because a source loaded with video still pulls it.
+        val listenOnly =
+            AudioOnlySourcePolicy.loadsAudioOnly(
+                requested = audioOnly,
+                modeActive = audioOnlyMode.isActive,
+                hasAudioStream = audio != null,
+                isLive = currentIsLiveStream,
+            )
         val ladder =
-            if (audioOnly || currentIsLiveStream) {
+            if (listenOnly || currentIsLiveStream) {
                 emptyList()
             } else {
                 qualityManager?.adaptiveLadder(videoStream ?: currentVideoStream).orEmpty()
@@ -1749,7 +1765,7 @@ class EnhancedPlayerManager private constructor() {
                 currentDurationSeconds = currentDurationSeconds,
                 preservePosition = preservePosition,
                 localFilePath = localFilePath,
-                audioOnly = audioOnly,
+                audioOnly = listenOnly,
                 playWhenReady = playWhenReady,
                 captions = subtitleTracks.captions,
                 sabrInfo = currentSabrInfo,
@@ -1762,6 +1778,7 @@ class EnhancedPlayerManager private constructor() {
                 adaptiveLadder = ladder,
             ) ?: false
         qualityManager?.setActiveLadder(if (result && mediaLoader?.lastSourceWasAdaptiveLadder == true) ladder else emptyList())
+        audioOnlyMode.markSource(result && listenOnly && mediaLoader?.lastSourceWasSabr != true)
         if (result) {
             qualityManager?.isDashSource = !currentDashManifestUrl.isNullOrEmpty()
         }
@@ -2681,7 +2698,10 @@ class EnhancedPlayerManager private constructor() {
         castAudioStreams = data.audioStreams
         subtitleTracks.load(data.enrichedVideo.id, StreamProcessor.processCaptions(data.subtitles), acceptsEmbedded = false)
         resetSubtitleDelayFor(data.enrichedVideo.id)
-        val ladder = preloadLadderFor(data.videoStream, availableVideoStreams, data.preferredCodec)
+        val listenOnly = audioOnlyMode.isActive && data.audioStream != null
+        audioOnlyMode.markSource(listenOnly)
+        val ladder =
+            if (listenOnly) emptyList() else preloadLadderFor(data.videoStream, availableVideoStreams, data.preferredCodec)
         currentVideoStream = data.videoStream ?: ladder.lastOrNull() ?: availableVideoStreams.firstOrNull()
         currentAudioStream = data.audioStream
         applySubtitleTrackSelection()
@@ -3686,6 +3706,29 @@ class EnhancedPlayerManager private constructor() {
         p.setWakeMode(
             if (currentLocalFilePath != null) androidx.media3.common.C.WAKE_MODE_LOCAL else androidx.media3.common.C.WAKE_MODE_NETWORK,
         )
+        dropVideoFromSource(p)
+    }
+
+    /** Reloads what is playing as its audio stream alone, at the same place, so video stops being fetched. */
+    private fun dropVideoFromSource(p: ExoPlayer) {
+        val audio = currentAudioStream ?: availableAudioStreams.firstOrNull()
+        val reload =
+            AudioOnlySourcePolicy.needsReloadOnEnter(
+                sourceIsAudioOnly = audioOnlyMode.sourceIsAudioOnly,
+                hasMediaItem = p.currentMediaItem != null,
+                hasAudioStream = audio != null,
+                isLive = currentIsLiveStream,
+                videoAlreadyOffTheWire = currentLocalFilePath != null || (sabrPreferred && currentSabrInfo != null),
+            )
+        if (!reload) return
+        autoNextLog("enterAudioOnly reloading audio stream only")
+        loadMediaInternal(
+            videoStream = null,
+            audioStream = audio,
+            preservePosition = p.currentPosition,
+            audioOnly = true,
+            playWhenReady = p.playWhenReady,
+        )
     }
 
     fun setVideoOutputIsSurfaceView(value: Boolean) {
@@ -3712,6 +3755,16 @@ class EnhancedPlayerManager private constructor() {
         autoNextLog("restoreVideoOutput")
         setVideoTracksDisabled(false)
         p.setWakeMode(androidx.media3.common.C.WAKE_MODE_LOCAL)
+        val videoStream = currentVideoStream ?: availableVideoStreams.firstOrNull()
+        if (AudioOnlySourcePolicy.needsReloadOnRestore(audioOnlyMode.sourceIsAudioOnly, videoStream != null)) {
+            // The loaded source is audio alone, so video comes back by loading it again.
+            loadMediaInternal(
+                videoStream = videoStream,
+                audioStream = currentAudioStream,
+                preservePosition = p.currentPosition,
+                playWhenReady = p.playWhenReady,
+            )
+        }
         resumePlaybackIfStalled(p)
     }
 

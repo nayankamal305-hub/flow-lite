@@ -84,7 +84,8 @@ class MediaLoader(
     }
 
     private var activeSabrOrchestrator: SabrOrchestrator? = null
-    private var lastSourceWasSabr = false
+    var lastSourceWasSabr = false
+        private set
 
     /** Whether the media last loaded is a quality ladder that Media3 adapts over by itself. */
     var lastSourceWasAdaptiveLadder = false
@@ -241,6 +242,7 @@ class MediaLoader(
         mediaId: String = "",
         mediaMetadata: MediaMetadata = MediaMetadata.EMPTY,
         adaptiveLadder: List<VideoStream> = emptyList(),
+        audioOnly: Boolean = false,
     ): MediaSource? {
         val ctx = context ?: return null
         val dataSourceFactory = cacheManager?.getDataSourceFactory() ?: DefaultDataSource.Factory(ctx)
@@ -257,7 +259,7 @@ class MediaLoader(
                 isLiveStream = false,
                 finalDuration = durationSeconds,
                 localFilePath = null,
-                audioOnly = false,
+                audioOnly = audioOnly,
                 captions = captions,
                 mediaId = mediaId,
                 mediaMetadata = mediaMetadata,

@@ -22,6 +22,17 @@ internal class AudioOnlyMode {
     var tracksDisabled: Boolean = false
         private set
 
+    /**
+     * Whether what is loaded now was asked for without video, so nothing video is on the wire. It
+     * differs from [isActive]: a source loaded with video keeps its video until it is reloaded.
+     */
+    var sourceIsAudioOnly: Boolean = false
+        private set
+
+    fun markSource(audioOnly: Boolean) {
+        sourceIsAudioOnly = audioOnly
+    }
+
     /** Resuming has to undo a deferred restore as well as an active audio-only mode. */
     val needsVideoRestore: Boolean
         get() = isActive || restorePending
@@ -65,4 +76,41 @@ internal class AudioOnlyMode {
     fun reset() {
         isActive = false
     }
+}
+
+/**
+ * When listening only, Flow asks for the audio stream and leaves video out of the request, rather
+ * than loading video and switching its tracks off. A phone on mobile data then pays for audio alone.
+ */
+internal object AudioOnlySourcePolicy {
+    /**
+     * Whether a load asks for the audio stream only. An explicit request always does; the mode being
+     * active does when there is an audio stream to play. A live stream keeps its video manifest,
+     * which has no separate audio to ask for.
+     */
+    fun loadsAudioOnly(
+        requested: Boolean,
+        modeActive: Boolean,
+        hasAudioStream: Boolean,
+        isLive: Boolean,
+    ): Boolean = requested || (modeActive && hasAudioStream && !isLive)
+
+    /**
+     * Whether going audio-only mid-playback must reload the item without video: the item was loaded
+     * with video, there is an audio stream to load instead, and the server is not already dropping
+     * video for us (a local file has none on the wire, a SABR session is told to stop sending it).
+     */
+    fun needsReloadOnEnter(
+        sourceIsAudioOnly: Boolean,
+        hasMediaItem: Boolean,
+        hasAudioStream: Boolean,
+        isLive: Boolean,
+        videoAlreadyOffTheWire: Boolean,
+    ): Boolean = hasMediaItem && !sourceIsAudioOnly && hasAudioStream && !isLive && !videoAlreadyOffTheWire
+
+    /** Whether coming back to video has to reload, because the loaded source has no video in it. */
+    fun needsReloadOnRestore(
+        sourceIsAudioOnly: Boolean,
+        hasVideoStream: Boolean,
+    ): Boolean = sourceIsAudioOnly && hasVideoStream
 }
