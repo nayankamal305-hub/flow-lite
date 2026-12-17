@@ -34,6 +34,10 @@ fun secretValue(
 // Every values folder that carries a strings.xml, as its resource qualifier (pt-rBR, b+yue+Hant).
 // The in-app picker, the generated locale config and the APK's resources all follow this list, so a
 // new Weblate language shows up in all three at once.
+// Languages this lite build ships. The other translations stay in the source tree and come back by
+// adding their qualifier here; each one costs roughly 150 KB of resources.arsc in the APK.
+val shippedLocales = setOf("en", "hi")
+
 fun translatedLocaleQualifiers(): List<String> =
     file("src/main/res")
         .listFiles()
@@ -41,6 +45,7 @@ fun translatedLocaleQualifiers(): List<String> =
         .filter { it.isDirectory && it.resolve("strings.xml").exists() && it.name.startsWith("values-") }
         .map { it.name.removePrefix("values-") }
         .filter { it.startsWith("b+") || Regex("[a-z]{2,3}(-r[A-Z]{2})?").matches(it) }
+        .filter { qualifier -> shippedLocales.contains(qualifier.removePrefix("b+").substringBefore('-')) }
         .sorted()
 
 fun translatedLocaleTags(): List<String> =
@@ -74,9 +79,10 @@ android {
             useSupportLibrary = true
         }
 
-        // Support all architectures for maximum device compatibility
+        // arm64 only: the lite build is for this phone, and the 32-bit copy of every native library
+        // is dead weight in an APK that has to stay small.
         ndk {
-            abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a"))
+            abiFilters.addAll(listOf("arm64-v8a"))
         }
     }
 
@@ -87,12 +93,10 @@ android {
         includeInBundle = false
     }
 
+    // One APK for one architecture: no per-ABI splits, no universal APK.
     splits {
         abi {
-            isEnable = true
-            reset()
-            include("armeabi-v7a", "arm64-v8a")
-            isUniversalApk = true
+            isEnable = false
         }
     }
 
