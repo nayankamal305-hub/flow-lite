@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cast
-import androidx.compose.material.icons.rounded.LiveTv
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -121,7 +120,7 @@ fun CastTargetPickerDialog(
                                     CastTargetRow(
                                         name = device.name,
                                         kind = stringResource(R.string.cast_kind_dial),
-                                        icon = Icons.Rounded.LiveTv,
+                                        icon = Icons.Rounded.PlayArrow,
                                         onClick = { onDialDeviceSelected(device) },
                                     )
                                     HorizontalDivider()

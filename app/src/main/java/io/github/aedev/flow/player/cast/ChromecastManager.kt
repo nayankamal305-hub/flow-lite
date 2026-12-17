@@ -90,6 +90,7 @@ object ChromecastManager {
     private var routeCallback: MediaRouter.Callback? = null
     private var sessionListener: SessionManagerListener<CastSession>? = null
     private var castJob: Job? = null
+    private var appContext: Context? = null
 
     /** Whether this phone's Google Play services can run the Cast sender at all. */
     fun isSupported(context: Context): Boolean = castContextOf(context) != null
@@ -166,6 +167,7 @@ object ChromecastManager {
     /** Asks Play services for the Cast devices on this network and keeps [devices] up to date. */
     fun startScan(context: Context) {
         val appContext = context.applicationContext
+        this.appContext = appContext
         val cast = castContextOf(appContext)
         if (cast == null) {
             _diagnostics.value =
@@ -230,6 +232,7 @@ object ChromecastManager {
             routes.filter {
                 it.matchesSelector(routeSelector) && it.playbackType == MediaRouter.RouteInfo.PLAYBACK_TYPE_REMOTE
             }
+        val context = appContext ?: return
         _devices.value =
             matched.map { route ->
                 ChromecastTarget(
@@ -240,7 +243,7 @@ object ChromecastManager {
             }
         _diagnostics.value =
             CastDiagnostics(
-                playServices = playServicesLabel(cast.applicationContext),
+                playServices = playServicesLabel(context),
                 castState = castStateLabel(cast),
                 routesSeen = routes.size,
                 routesMatched = matched.size,
