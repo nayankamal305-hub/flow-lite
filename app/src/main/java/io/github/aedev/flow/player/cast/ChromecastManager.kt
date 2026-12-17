@@ -153,7 +153,7 @@ object ChromecastManager {
         val cast = castContextOf(context) ?: return
         val mediaRouter = MediaRouter.getInstance(context.applicationContext)
         router = mediaRouter
-        val routeSelector = selector ?: cast.mergedSelector.also { selector = it }
+        val routeSelector: MediaRouteSelector = selector ?: cast.mergedSelector?.also { selector = it } ?: return
         routeCallback?.let { mediaRouter.removeCallback(it) }
         _devices.value = emptyList()
         val callback =
