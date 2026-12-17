@@ -1,9 +1,27 @@
 package io.github.aedev.flow.player
 
+import android.content.Context
+import com.google.android.gms.cast.CastMediaControlIntent
+import com.google.android.gms.cast.framework.CastOptions
+import com.google.android.gms.cast.framework.OptionsProvider
+import com.google.android.gms.cast.framework.SessionProvider
+
 /**
- * Chromecast/Google Play Services have been replaced with the open DLNA/UPnP
- * protocol.  This file is intentionally left as a stub — the manifest
- * meta-data entry that referenced it has also been removed.
+ * Google Cast options for the Chromecast sender.
  *
- * See [io.github.aedev.flow.player.dlna.DlnaCastManager] for the new casting engine.
+ * The Default Media Receiver (CC1AD845) is a receiver Google already hosts, so casting needs no
+ * receiver app of our own and no Cast developer registration. It plays the HLS playlist that
+ * [io.github.aedev.flow.player.dlna.StreamProxyServer] serves from this phone.
+ *
+ * DLNA/UPnP casting is unchanged and lives in [io.github.aedev.flow.player.dlna.DlnaCastManager];
+ * the two share the picker.
  */
+class FlowCastOptionsProvider : OptionsProvider {
+    override fun getCastOptions(context: Context): CastOptions =
+        CastOptions
+            .Builder()
+            .setReceiverApplicationId(CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID)
+            .build()
+
+    override fun getAdditionalSessionProviders(context: Context): List<SessionProvider>? = null
+}

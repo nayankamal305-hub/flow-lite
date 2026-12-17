@@ -1,0 +1,153 @@
+package io.github.aedev.flow.ui.components.shared
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Cast
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import io.github.aedev.flow.R
+import io.github.aedev.flow.player.cast.ChromecastTarget
+import io.github.aedev.flow.player.dlna.DlnaDevice
+
+/**
+ * The screens on this network a video can play on: Cast devices first, because they play the video
+ * from this phone, then the DLNA renderers, which [DlnaDevicePickerDialog] used to offer alone.
+ */
+@Composable
+fun CastTargetPickerDialog(
+    castDevices: List<ChromecastTarget>,
+    dlnaDevices: List<DlnaDevice>,
+    isSearching: Boolean,
+    isCasting: Boolean,
+    castingTo: String?,
+    title: String,
+    onCastDeviceSelected: (ChromecastTarget) -> Unit,
+    onDlnaDeviceSelected: (DlnaDevice) -> Unit,
+    onStopCasting: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    FlowAlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text =
+                        stringResource(
+                            if (isCasting) R.string.cast_connected else R.string.cast_pick_device,
+                        ),
+                )
+                if (isSearching) {
+                    Spacer(Modifier.width(8.dp))
+                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                }
+            }
+        },
+        text = {
+            Column {
+                when {
+                    isCasting -> {
+                        Text(
+                            text = stringResource(R.string.dlna_now_casting, castingTo ?: title),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+
+                    castDevices.isEmpty() && dlnaDevices.isEmpty() -> {
+                        Text(
+                            text = stringResource(if (isSearching) R.string.cast_searching else R.string.cast_no_devices),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            text = stringResource(R.string.cast_same_wifi_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+
+                    else -> {
+                        LazyColumn {
+                            items(castDevices, key = { "cast-${it.id}" }) { device ->
+                                CastTargetRow(
+                                    name = device.name,
+                                    kind = stringResource(R.string.cast_kind_chromecast),
+                                    icon = Icons.Rounded.Cast,
+                                    onClick = { onCastDeviceSelected(device) },
+                                )
+                                HorizontalDivider()
+                            }
+                            items(dlnaDevices, key = { "dlna-${it.usn}" }) { device ->
+                                CastTargetRow(
+                                    name = device.friendlyName,
+                                    kind = stringResource(R.string.cast_kind_dlna),
+                                    icon = Icons.Rounded.PlayArrow,
+                                    onClick = { onDlnaDeviceSelected(device) },
+                                )
+                                HorizontalDivider()
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (isCasting) {
+                TextButton(onClick = onStopCasting) {
+                    Text(stringResource(R.string.dlna_stop_casting))
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
+}
+
+@Composable
+private fun CastTargetRow(
+    name: String,
+    kind: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(vertical = 12.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(28.dp),
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(text = name, style = MaterialTheme.typography.bodyMedium)
+            Text(text = kind, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}

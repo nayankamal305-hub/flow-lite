@@ -2,6 +2,8 @@ package io.github.aedev.flow.ui.screens.player.dialogs
 
 import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
@@ -11,15 +13,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.player.EnhancedPlayerManager
+import io.github.aedev.flow.player.cast.ChromecastManager
+import io.github.aedev.flow.player.cast.ChromecastSource
 import io.github.aedev.flow.player.dlna.DlnaCastManager
 import io.github.aedev.flow.player.state.EnhancedPlayerState
-import io.github.aedev.flow.ui.components.shared.DlnaDevicePickerDialog
+import io.github.aedev.flow.ui.components.shared.CastTargetPickerDialog
 import io.github.aedev.flow.ui.screens.player.VideoPlayerViewModel
 import io.github.aedev.flow.ui.screens.player.state.PlayerScreenState
 import io.github.aedev.flow.ui.screens.player.state.PlayerSheet
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerPreferencesState
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerUiState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun PlayerDialogsContainer(
@@ -77,13 +83,55 @@ internal fun PlayerDialogsContainer(
     if (screenState.activeSheet == PlayerSheet.Dlna) {
         val dlnaDevices by DlnaCastManager.devices.collectAsStateWithLifecycle()
         val isDlnaDiscovering by DlnaCastManager.isDiscovering.collectAsStateWithLifecycle()
+        val dlnaDeviceName by DlnaCastManager.currentDevice.collectAsStateWithLifecycle()
+        val castDevices by ChromecastManager.devices.collectAsStateWithLifecycle()
+        val isCastScanning by ChromecastManager.isScanning.collectAsStateWithLifecycle()
+        val castDeviceName by ChromecastManager.connectedName.collectAsStateWithLifecycle()
         val context = LocalContext.current
-        DlnaDevicePickerDialog(
-            devices = dlnaDevices,
-            isDiscovering = isDlnaDiscovering,
-            isCasting = DlnaCastManager.isCasting,
+        // Both searches run while the picker is open: SSDP for DLNA renderers, Google Cast for
+        // Chromecast and the TVs that have it built in.
+        LaunchedEffect(Unit) { ChromecastManager.startScan(context) }
+        DisposableEffect(Unit) {
+            onDispose { ChromecastManager.stopScan() }
+        }
+        CastTargetPickerDialog(
+            castDevices = castDevices,
+            dlnaDevices = dlnaDevices,
+            isSearching = isDlnaDiscovering || isCastScanning,
+            isCasting = ChromecastManager.isCasting || DlnaCastManager.isCasting,
+            castingTo = castDeviceName ?: dlnaDeviceName?.friendlyName,
             title = video.title,
-            onDeviceSelected = { device ->
+            onCastDeviceSelected = { target ->
+                screenState.closeSheet()
+                coroutineScope.launch {
+                    val playerManager = EnhancedPlayerManager.getInstance()
+                    val currentPlayerUrl =
+                        playerManager
+                            .getPlayer()
+                            ?.currentMediaItem
+                            ?.localConfiguration
+                            ?.uri
+                            ?.toString()
+                    val (videoOnlyStreams, muxedStreams) = playerManager.getCastVideoStreams().partition { it.isVideoOnly }
+                    // Registering the playlists probes the stream, so it stays off the main thread.
+                    val sources =
+                        withContext(Dispatchers.IO) {
+                            ChromecastSource.build(
+                                currentPlayerUrl = currentPlayerUrl,
+                                videoOnlyStreams = videoOnlyStreams,
+                                audioStreams = playerManager.getCastAudioStreams(),
+                                muxedStreams = muxedStreams,
+                                durationSeconds = playerManager.getDuration() / 1000,
+                            )
+                        }
+                    if (sources.isEmpty() || !ChromecastManager.cast(context, target, sources, video.title)) {
+                        Toast.makeText(context, R.string.dlna_cast_no_stream, Toast.LENGTH_SHORT).show()
+                    } else {
+                        playerManager.pause()
+                    }
+                }
+            },
+            onDlnaDeviceSelected = { device ->
                 val playerManager = EnhancedPlayerManager.getInstance()
                 val currentPlayerUrl =
                     playerManager
@@ -111,10 +159,12 @@ internal fun PlayerDialogsContainer(
                 screenState.closeSheet()
             },
             onStopCasting = {
+                ChromecastManager.stop()
                 DlnaCastManager.disconnect()
                 screenState.closeSheet()
             },
             onDismiss = {
+                ChromecastManager.stopScan()
                 DlnaCastManager.stopDiscovery()
                 screenState.closeSheet()
             },

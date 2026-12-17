@@ -60,8 +60,8 @@ android {
         applicationId = "io.github.aedev.flow"
         minSdk = 26
         targetSdk = 36
-        versionCode = 20
-        versionName = "3.0.5"
+        versionCode = 21
+        versionName = "3.0.6"
 
         buildConfigField("int", "NIGHTLY_RUN", "0")
         buildConfigField("String", "APP_LANGUAGE_TAGS", "\"${(listOf("en") + translatedLocaleTags()).joinToString(",")}\"")
@@ -405,6 +405,11 @@ dependencies {
     implementation(libs.androidx.media3.muxer)
     implementation(libs.androidx.media3.inspector)
     implementation(libs.androidx.media)
+
+    // --- Casting: Chromecast sender ---
+    // Google Cast for the Chromecast and Chromecast built-in TVs; DLNA stays dependency-free.
+    implementation(libs.play.services.cast.framework)
+    implementation(libs.androidx.mediarouter)
 
     // --- Database & Storage ---
     implementation(libs.androidx.room.runtime)

@@ -48,6 +48,8 @@ benchmarkMacroJunit4 = "1.5.0-rc01"
 uiautomator = "2.4.0"
 camerax = "1.6.1"
 zxingCore = "3.5.4"
+playServicesCast = "23.0.0"
+mediaRouter = "1.9.1"
 robolectric = "4.16.1"
 # The SDK 34 image Robolectric 4.16.1 runs every @Config(sdk = [34]) test on; changes with the version above.
 robolectricAndroidAll = "14-robolectric-10818077-i7"
@@ -150,6 +152,8 @@ androidx-camera-camera2 = { group = "androidx.camera", name = "camera-camera2", 
 androidx-camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "camerax" }
 androidx-camera-view = { group = "androidx.camera", name = "camera-view", version.ref = "camerax" }
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxingCore" }
+play-services-cast-framework = { group = "com.google.android.gms", name = "play-services-cast-framework", version.ref = "playServicesCast" }
+androidx-mediarouter = { group = "androidx.mediarouter", name = "mediarouter", version.ref = "mediaRouter" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

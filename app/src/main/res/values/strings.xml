@@ -3094,6 +3094,12 @@
     <string name="dlna_now_casting">Now casting: %1$s</string>
     <string name="dlna_cast_no_stream">This video can\'t be cast</string>
     <string name="dlna_stop_casting">Stop Casting</string>
+    <string name="cast_pick_device">Cast to a device</string>
+    <string name="cast_searching">Looking for Cast devices and TVs on this network…</string>
+    <string name="cast_no_devices">No Cast device or DLNA renderer found.</string>
+    <string name="cast_same_wifi_hint">Make sure the TV is switched on and on the same Wi-Fi network as this phone.</string>
+    <string name="cast_kind_chromecast">Chromecast</string>
+    <string name="cast_kind_dlna">DLNA</string>
     <string name="cast_to_tv_desc">Play the queue on a TV or speaker</string>
     <string name="cast_song_unavailable">Can\'t cast %1$s, skipped</string>
     <string name="cast_connection_lost">Lost the connection to %1$s</string>

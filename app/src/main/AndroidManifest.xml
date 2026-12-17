@@ -115,6 +115,14 @@
         <property
             android:name="android.window.PROPERTY_COMPAT_ALLOW_MIN_ASPECT_RATIO_OVERRIDE"
             android:value="true" />
+        <!--
+            Google Cast sender: lets the video player find Chromecast and Chromecast built-in TVs.
+            The options provider hands the Cast SDK the Default Media Receiver, so no receiver app
+            of our own is needed. DLNA casting does not use this.
+        -->
+        <meta-data
+            android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
+            android:value="io.github.aedev.flow.player.FlowCastOptionsProvider" />
         <property
             android:name="android.window.PROPERTY_COMPAT_IGNORE_ORIENTATION_REQUEST_WHEN_LOOP_DETECTED"
             android:value="true" />
