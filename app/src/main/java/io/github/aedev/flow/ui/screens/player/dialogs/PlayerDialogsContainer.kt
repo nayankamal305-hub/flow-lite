@@ -15,6 +15,7 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.cast.ChromecastManager
 import io.github.aedev.flow.player.cast.ChromecastSource
+import io.github.aedev.flow.player.cast.DialCastManager
 import io.github.aedev.flow.player.dlna.DlnaCastManager
 import io.github.aedev.flow.player.state.EnhancedPlayerState
 import io.github.aedev.flow.ui.components.shared.CastTargetPickerDialog
@@ -87,17 +88,28 @@ internal fun PlayerDialogsContainer(
         val castDevices by ChromecastManager.devices.collectAsStateWithLifecycle()
         val isCastScanning by ChromecastManager.isScanning.collectAsStateWithLifecycle()
         val castDeviceName by ChromecastManager.connectedName.collectAsStateWithLifecycle()
+        val castDiagnostics by ChromecastManager.diagnostics.collectAsStateWithLifecycle()
+        val dialDevices by DialCastManager.devices.collectAsStateWithLifecycle()
+        val isDialSearching by DialCastManager.isSearching.collectAsStateWithLifecycle()
         val context = LocalContext.current
         // Both searches run while the picker is open: SSDP for DLNA renderers, Google Cast for
         // Chromecast and the TVs that have it built in.
-        LaunchedEffect(Unit) { ChromecastManager.startScan(context) }
+        LaunchedEffect(Unit) {
+            ChromecastManager.startScan(context)
+            DialCastManager.startSearch(context)
+        }
         DisposableEffect(Unit) {
-            onDispose { ChromecastManager.stopScan() }
+            onDispose {
+                ChromecastManager.stopScan()
+                DialCastManager.stopSearch()
+            }
         }
         CastTargetPickerDialog(
             castDevices = castDevices,
             dlnaDevices = dlnaDevices,
-            isSearching = isDlnaDiscovering || isCastScanning,
+            dialDevices = dialDevices,
+            diagnostics = castDiagnostics,
+            isSearching = isDlnaDiscovering || isCastScanning || isDialSearching,
             isCasting = ChromecastManager.isCasting || DlnaCastManager.isCasting,
             castingTo = castDeviceName ?: dlnaDeviceName?.friendlyName,
             title = video.title,
@@ -124,10 +136,19 @@ internal fun PlayerDialogsContainer(
                                 durationSeconds = playerManager.getDuration() / 1000,
                             )
                         }
-                    if (sources.isEmpty() || !ChromecastManager.cast(context, target, sources, video.title)) {
+                    val started =
+                        sources.isNotEmpty() &&
+                            ChromecastManager.cast(
+                                context = context,
+                                target = target,
+                                sources = sources,
+                                title = video.title,
+                                // The phone keeps playing until the TV actually starts.
+                                onStarted = { playerManager.pause() },
+                                onFailed = { Toast.makeText(context, R.string.cast_connect_failed, Toast.LENGTH_LONG).show() },
+                            )
+                    if (!started) {
                         Toast.makeText(context, R.string.dlna_cast_no_stream, Toast.LENGTH_SHORT).show()
-                    } else {
-                        playerManager.pause()
                     }
                 }
             },
@@ -158,6 +179,19 @@ internal fun PlayerDialogsContainer(
                 }
                 screenState.closeSheet()
             },
+            onDialDeviceSelected = { target ->
+                screenState.closeSheet()
+                DialCastManager.stopSearch()
+                coroutineScope.launch {
+                    // The launch is a plain HTTP request to the TV, so it stays off the main thread.
+                    val launched = withContext(Dispatchers.IO) { DialCastManager.play(video.id, target) }
+                    if (launched) {
+                        EnhancedPlayerManager.getInstance().pause()
+                    } else {
+                        Toast.makeText(context, R.string.cast_dial_failed, Toast.LENGTH_LONG).show()
+                    }
+                }
+            },
             onStopCasting = {
                 ChromecastManager.stop()
                 DlnaCastManager.disconnect()
@@ -165,6 +199,7 @@ internal fun PlayerDialogsContainer(
             },
             onDismiss = {
                 ChromecastManager.stopScan()
+                DialCastManager.stopSearch()
                 DlnaCastManager.stopDiscovery()
                 screenState.closeSheet()
             },

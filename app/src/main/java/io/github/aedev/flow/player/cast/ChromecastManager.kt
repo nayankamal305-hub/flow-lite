@@ -11,6 +11,9 @@ import com.google.android.gms.cast.MediaSeekOptions
 import com.google.android.gms.cast.MediaStatus
 import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.CastSession
+import com.google.android.gms.cast.framework.CastState
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.cast.framework.SessionManagerListener
 import com.google.android.gms.cast.framework.media.RemoteMediaClient
 import kotlinx.coroutines.CoroutineScope
@@ -29,6 +32,15 @@ data class ChromecastTarget(
     val id: String,
     val name: String,
     val detail: String? = null,
+)
+
+/** What the Cast side actually found, so the picker can explain an empty list instead of showing one. */
+data class CastDiagnostics(
+    val playServices: String,
+    val castState: String,
+    val routesSeen: Int,
+    val routesMatched: Int,
+    val error: String? = null,
 )
 
 /** A media URL on this phone and the content type the Cast device should open it as. */
@@ -61,6 +73,9 @@ object ChromecastManager {
 
     private val _isScanning = MutableStateFlow(false)
     val isScanning: StateFlow<Boolean> = _isScanning.asStateFlow()
+
+    private val _diagnostics = MutableStateFlow<CastDiagnostics?>(null)
+    val diagnostics: StateFlow<CastDiagnostics?> = _diagnostics.asStateFlow()
 
     private val _connectedName = MutableStateFlow<String?>(null)
 
@@ -150,8 +165,20 @@ object ChromecastManager {
 
     /** Asks Play services for the Cast devices on this network and keeps [devices] up to date. */
     fun startScan(context: Context) {
-        val cast = castContextOf(context) ?: return
-        val mediaRouter = MediaRouter.getInstance(context.applicationContext)
+        val appContext = context.applicationContext
+        val cast = castContextOf(appContext)
+        if (cast == null) {
+            _diagnostics.value =
+                CastDiagnostics(
+                    playServices = playServicesLabel(appContext),
+                    castState = "unavailable",
+                    routesSeen = 0,
+                    routesMatched = 0,
+                    error = "Google Cast could not start on this phone",
+                )
+            return
+        }
+        val mediaRouter = MediaRouter.getInstance(appContext)
         router = mediaRouter
         val routeSelector: MediaRouteSelector = selector ?: cast.mergedSelector?.also { selector = it } ?: return
         routeCallback?.let { mediaRouter.removeCallback(it) }
@@ -161,29 +188,29 @@ object ChromecastManager {
                 override fun onRouteAdded(
                     router: MediaRouter,
                     route: MediaRouter.RouteInfo,
-                ) = publish(router)
+                ) = publish(router, cast)
 
                 override fun onRouteRemoved(
                     router: MediaRouter,
                     route: MediaRouter.RouteInfo,
-                ) = publish(router)
+                ) = publish(router, cast)
 
                 override fun onRouteChanged(
                     router: MediaRouter,
                     route: MediaRouter.RouteInfo,
-                ) = publish(router)
+                ) = publish(router, cast)
 
                 override fun onRouteSelected(
                     router: MediaRouter,
                     route: MediaRouter.RouteInfo,
-                ) = publish(router)
+                ) = publish(router, cast)
             }
         routeCallback = callback
         runCatching {
             mediaRouter.addCallback(routeSelector, callback, MediaRouter.CALLBACK_FLAG_REQUEST_DISCOVERY)
         }.onFailure { Log.w(TAG, "Cast discovery could not start: ${it.message}") }
         _isScanning.value = true
-        publish(mediaRouter)
+        publish(mediaRouter, cast)
     }
 
     fun stopScan() {
@@ -193,19 +220,56 @@ object ChromecastManager {
         _isScanning.value = false
     }
 
-    private fun publish(mediaRouter: MediaRouter) {
+    private fun publish(
+        mediaRouter: MediaRouter,
+        cast: CastContext,
+    ) {
         val routeSelector = selector ?: return
+        val routes = mediaRouter.routes
+        val matched =
+            routes.filter {
+                it.matchesSelector(routeSelector) && it.playbackType == MediaRouter.RouteInfo.PLAYBACK_TYPE_REMOTE
+            }
         _devices.value =
-            mediaRouter.routes
-                .filter { it.matchesSelector(routeSelector) && it.playbackType == MediaRouter.RouteInfo.PLAYBACK_TYPE_REMOTE }
-                .map { route ->
-                    ChromecastTarget(
-                        id = route.id,
-                        name = route.name,
-                        detail = route.description?.toString()?.takeIf { it.isNotBlank() && it != route.name },
-                    )
-                }
+            matched.map { route ->
+                ChromecastTarget(
+                    id = route.id,
+                    name = route.name,
+                    detail = route.description?.toString()?.takeIf { it.isNotBlank() && it != route.name },
+                )
+            }
+        _diagnostics.value =
+            CastDiagnostics(
+                playServices = playServicesLabel(cast.applicationContext),
+                castState = castStateLabel(cast),
+                routesSeen = routes.size,
+                routesMatched = matched.size,
+            )
     }
+
+    /** "available", or why Play services cannot run the Cast sender on this phone. */
+    private fun playServicesLabel(context: Context): String {
+        val code =
+            runCatching { GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context) }
+                .getOrDefault(ConnectionResult.SERVICE_INVALID)
+        return when (code) {
+            ConnectionResult.SUCCESS -> "available"
+            ConnectionResult.SERVICE_MISSING -> "missing"
+            ConnectionResult.SERVICE_VERSION_UPDATE_REQUIRED -> "out of date"
+            ConnectionResult.SERVICE_DISABLED -> "disabled"
+            ConnectionResult.SERVICE_INVALID -> "invalid"
+            else -> "error $code"
+        }
+    }
+
+    private fun castStateLabel(cast: CastContext): String =
+        when (cast.castState) {
+            CastState.NO_DEVICES_AVAILABLE -> "no devices"
+            CastState.NOT_CONNECTED -> "devices found"
+            CastState.CONNECTING -> "connecting"
+            CastState.CONNECTED -> "connected"
+            else -> "unknown"
+        }
 
     // ── Playback ───────────────────────────────────────────────────────────────
 
@@ -220,6 +284,8 @@ object ChromecastManager {
         target: ChromecastTarget,
         sources: List<CastSource>,
         title: String,
+        onStarted: () -> Unit = {},
+        onFailed: (String) -> Unit = {},
     ): Boolean {
         val cast = castContextOf(context) ?: return false
         if (sources.isEmpty()) return false
@@ -232,20 +298,26 @@ object ChromecastManager {
                 val session = awaitSession(cast)
                 if (session == null) {
                     Log.w(TAG, "Cast session did not connect")
+                    onFailed("The TV did not accept the connection")
                     return@launch
                 }
                 _connectedName.value = session.castDevice?.friendlyName ?: target.name
                 val client = session.remoteMediaClient
                 if (client == null) {
                     Log.w(TAG, "No media client on the cast session")
+                    onFailed("The TV did not offer a player")
                     return@launch
                 }
                 for (source in sources) {
                     load(client, source, title)
-                    if (awaitPlayback(client)) return@launch
+                    if (awaitPlayback(client)) {
+                        onStarted()
+                        return@launch
+                    }
                     Log.w(TAG, "Receiver did not start ${source.contentType}, trying the next source")
                 }
                 Log.w(TAG, "Nothing played on ${target.name}")
+                onFailed("The TV did not start playing")
             }
         return true
     }

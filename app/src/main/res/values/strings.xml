@@ -3100,6 +3100,11 @@
     <string name="cast_same_wifi_hint">Make sure the TV is switched on and on the same Wi-Fi network as this phone.</string>
     <string name="cast_kind_chromecast">Chromecast</string>
     <string name="cast_kind_dlna">DLNA</string>
+    <string name="cast_kind_dial">TV app</string>
+    <string name="cast_diagnostics">Play services %1$s · Cast state %2$s · Cast devices %3$d · DLNA %4$d · TV apps %5$d</string>
+    <string name="cast_dial_hint">A TV app entry opens the video in that TV\'s own YouTube app, which is how the YouTube phone app reaches TVs without Chromecast.</string>
+    <string name="cast_dial_failed">The TV did not open the video. Its YouTube app may need to be linked to your phone once from the YouTube app itself.</string>
+    <string name="cast_connect_failed">The TV did not start playing. Check that it is switched on and on the same Wi-Fi network.</string>
     <string name="cast_to_tv_desc">Play the queue on a TV or speaker</string>
     <string name="cast_song_unavailable">Can\'t cast %1$s, skipped</string>
     <string name="cast_connection_lost">Lost the connection to %1$s</string>
