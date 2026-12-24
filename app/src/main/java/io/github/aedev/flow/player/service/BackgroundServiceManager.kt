@@ -2,6 +2,7 @@ package io.github.aedev.flow.player.service
 
 import android.content.ComponentName
 import android.content.Context
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.media3.session.MediaController
@@ -17,6 +18,7 @@ class BackgroundServiceManager {
     }
 
     private var controllerFuture: ListenableFuture<MediaController>? = null
+    private var lastStartAttemptMs = 0L
 
     /**
      * Connect a controller to the video MediaSessionService, which starts it
@@ -27,6 +29,15 @@ class BackgroundServiceManager {
             Log.w(TAG, "Video MediaSessionService controller already connected for $videoId")
             return
         }
+        // A connection that failed used to let every caller open another controller, and each one
+        // starts the service again: the nightly.40 report showed eight onStartCommand calls for a
+        // single video. One attempt per gap is enough; the next playback change asks again.
+        val now = SystemClock.elapsedRealtime()
+        if (!ServiceStartPolicy.shouldStart(connected = false, lastAttemptMs = lastStartAttemptMs, nowMs = now)) {
+            Log.w(TAG, "Skipping a repeated service start for $videoId, ${now - lastStartAttemptMs} ms since the last")
+            return
+        }
+        lastStartAttemptMs = now
         try {
             Log.w(TAG, "Connecting to video MediaSessionService for $videoId")
             val token = SessionToken(ctx, ComponentName(ctx, VideoPlayerService::class.java))
@@ -61,6 +72,7 @@ class BackgroundServiceManager {
             }
         }
         controllerFuture = null
+        lastStartAttemptMs = 0L
         Log.w(TAG, "Video MediaSessionService controller released")
         Log.d(TAG, "Video MediaSessionService controller released")
     }

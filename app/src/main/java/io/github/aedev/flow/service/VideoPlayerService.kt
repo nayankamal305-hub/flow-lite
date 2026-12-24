@@ -2,6 +2,7 @@ package io.github.aedev.flow.service
 
 import android.content.Intent
 import android.os.Build
+import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.Player
@@ -26,6 +27,7 @@ import kotlinx.coroutines.launch
 class VideoPlayerService : MediaSessionService() {
     companion object {
         private const val TAG = "VideoPlayerService"
+        private const val START_LOG_GAP_MS = 1_000L
         const val ACTION_SHOW_POPUP = "io.github.aedev.flow.action.SHOW_POPUP_PLAYER"
         const val ACTION_HIDE_POPUP = "io.github.aedev.flow.action.HIDE_POPUP_PLAYER"
 
@@ -36,6 +38,9 @@ class VideoPlayerService : MediaSessionService() {
     }
 
     private var popupPlayerWindow: PopupPlayerWindow? = null
+
+    /** When the last repeated-start line was written, so a start storm cannot fill the report. */
+    private var lastStartLogAtMs = 0L
 
     private fun serviceSnapshot(): String {
         val player = EnhancedPlayerManager.getInstance().getPlayer()
@@ -107,8 +112,15 @@ class VideoPlayerService : MediaSessionService() {
         startId: Int,
     ): Int {
         val startResult = super.onStartCommand(intent, flags, startId)
-        FlowCrashHandler.recordPhase("video-service", "onStartCommand action=${intent?.action}")
-        serviceLog("onStartCommand action=${intent?.action}")
+        // A repeated or refused start can arrive several times a second, and each line costs a full
+        // player snapshot; one line a second still shows the storm in a report (nightly.40 logged
+        // eight null-action starts in three seconds).
+        val now = SystemClock.elapsedRealtime()
+        if (intent?.action != null || now - lastStartLogAtMs >= START_LOG_GAP_MS) {
+            lastStartLogAtMs = now
+            FlowCrashHandler.recordPhase("video-service", "onStartCommand action=${intent?.action}")
+            serviceLog("onStartCommand action=${intent?.action}")
+        }
 
         when (intent?.action) {
             ACTION_SHOW_POPUP -> showPopupPlayer()

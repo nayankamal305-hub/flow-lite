@@ -163,6 +163,9 @@ class EnhancedPlayerManager private constructor() {
 
     // Core player components
     private var player: ExoPlayer? = null
+
+    /** The last duration the player reported, so a worker thread can read it without touching the player. */
+    private val durationCache = PlayerDurationCache()
     private var trackSelector: DefaultTrackSelector? = null
     private var bandwidthMeter: DefaultBandwidthMeter? = null
     private var bandwidthSeedRecorder: BandwidthSeedRecorder? = null
@@ -1087,6 +1090,8 @@ class EnhancedPlayerManager private constructor() {
                 }
 
                 override fun onPlaybackStateChanged(playbackState: Int) {
+                    // Read here, on the player's own thread, so a worker never has to ask the player.
+                    durationCache.record(player?.duration ?: 0L)
                     val exoLive = player?.isCurrentMediaItemLive == true
                     _playerState.value =
                         _playerState.value.copy(
@@ -3106,7 +3111,18 @@ class EnhancedPlayerManager private constructor() {
         return session.clock.segmentAt(window.positionInFirstPeriodUs, positionMs)
     }
 
-    fun getDuration(): Long = player?.duration ?: 0L
+    /**
+     * The player's duration, safe to ask from any thread.
+     *
+     * ExoPlayer may only be read on the thread that built it: a worker that asks throws "Player is
+     * accessed on the wrong thread" and takes the app down (the cast picker did, nightly.40). Off
+     * that thread this answers with the last duration the player reported.
+     */
+    fun getDuration(): Long {
+        val current = player ?: return durationCache.cached
+        if (Looper.myLooper() != current.applicationLooper) return durationCache.cached
+        return durationCache.record(current.duration)
+    }
 
     fun isPlaying(): Boolean = player?.isPlaying ?: false
 

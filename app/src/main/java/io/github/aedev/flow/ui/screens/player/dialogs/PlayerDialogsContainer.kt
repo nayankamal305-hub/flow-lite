@@ -125,15 +125,20 @@ internal fun PlayerDialogsContainer(
                             ?.uri
                             ?.toString()
                     val (videoOnlyStreams, muxedStreams) = playerManager.getCastVideoStreams().partition { it.isVideoOnly }
+                    // Everything the player is asked is read here, on the main thread: ExoPlayer
+                    // throws "Player is accessed on the wrong thread" when a worker reads it, which
+                    // is what crashed the cast picker in nightly.40.
+                    val audioStreams = playerManager.getCastAudioStreams()
+                    val durationSeconds = playerManager.getDuration() / 1000
                     // Registering the playlists probes the stream, so it stays off the main thread.
                     val sources =
                         withContext(Dispatchers.IO) {
                             ChromecastSource.build(
                                 currentPlayerUrl = currentPlayerUrl,
                                 videoOnlyStreams = videoOnlyStreams,
-                                audioStreams = playerManager.getCastAudioStreams(),
+                                audioStreams = audioStreams,
                                 muxedStreams = muxedStreams,
-                                durationSeconds = playerManager.getDuration() / 1000,
+                                durationSeconds = durationSeconds,
                             )
                         }
                     val started =
