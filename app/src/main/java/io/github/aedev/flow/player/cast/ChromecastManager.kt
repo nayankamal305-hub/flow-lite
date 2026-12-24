@@ -16,6 +16,7 @@ import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.cast.framework.SessionManagerListener
 import com.google.android.gms.cast.framework.media.RemoteMediaClient
+import io.github.aedev.flow.player.error.PlayerDiagnostics
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -312,14 +313,19 @@ object ChromecastManager {
                     return@launch
                 }
                 for (source in sources) {
+                    // Both lines carry the URL: the diagnostics log is what he can copy out of the app
+                    // (Settings > Diagnostics) when a receiver opens its session and plays nothing.
+                    Log.i(TAG, "Loading on ${target.name}: ${source.contentType} ${source.url}")
+                    PlayerDiagnostics.logWarning(TAG, "cast load ${source.contentType} ${source.url}")
                     load(client, source, title)
                     if (awaitPlayback(client)) {
                         onStarted()
                         return@launch
                     }
-                    Log.w(TAG, "Receiver did not start ${source.contentType}, trying the next source")
+                    Log.w(TAG, "Receiver did not start ${source.contentType} ${source.url}, trying the next source")
                 }
-                Log.w(TAG, "Nothing played on ${target.name}")
+                Log.w(TAG, "Nothing played on ${target.name}, last source ${sources.lastOrNull()?.url}")
+                PlayerDiagnostics.logWarning(TAG, "Nothing played on ${target.name}, last source ${sources.lastOrNull()?.url}")
                 onFailed("The TV did not start playing")
             }
         return true

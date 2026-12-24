@@ -6,6 +6,7 @@ import io.github.aedev.flow.player.dlna.CastStreamVariant
 import io.github.aedev.flow.player.dlna.CastXml
 import io.github.aedev.flow.player.dlna.StreamProxyServer
 import io.github.aedev.flow.player.dlna.castSegmentRanges
+import io.github.aedev.flow.player.error.PlayerDiagnostics
 import io.github.aedev.flow.player.stream.VideoCodecUtils
 import io.github.aedev.flow.player.stream.model.AudioStream
 import io.github.aedev.flow.player.stream.model.VideoStream
@@ -33,7 +34,7 @@ internal object ChromecastSource {
         val proxy = StreamProxyServer.getInstance()
         proxy.start()
 
-        val sources = mutableListOf<CastSource>()
+        val hlsSources = mutableListOf<CastSource>()
         val video =
             videoOnlyStreams
                 .filter { it.height > 0 && !(it.content ?: it.url).isNullOrEmpty() }
@@ -84,23 +85,45 @@ internal object ChromecastSource {
             // Byte-range segments start playing in seconds; a whole-file playlist suits receivers
             // that can't seek inside a segment.
             if (audioRanges != null && variant.segmentRanges != null) {
-                hls(true)?.let { sources += CastSource(it, "application/vnd.apple.mpegurl") }
+                hls(true)?.let { hlsSources += CastSource(it, "application/vnd.apple.mpegurl") }
             }
-            hls(false)?.let { sources += CastSource(it, "application/vnd.apple.mpegurl") }
+            hls(false)?.let { hlsSources += CastSource(it, "application/vnd.apple.mpegurl") }
         }
 
         val muxed = muxedStreams.filter { it.height > 0 }.maxByOrNull { VideoCodecUtils.qualityHeightFromStream(it) }
         val muxedUrl =
             (muxed?.let { it.content ?: it.url } ?: currentPlayerUrl)
                 ?.takeIf { it.isNotEmpty() && !it.startsWith("local://") }
-        if (muxedUrl != null) {
-            val type = CastXml.guessContentType(muxedUrl, "video/mp4")
-            runCatching { proxy.registerStream(muxedUrl, host, type) }
-                .getOrNull()
-                ?.takeIf { it.isNotBlank() }
-                ?.let { sources += CastSource(it, type) }
-        }
+        val muxedSource =
+            muxedUrl?.let { url ->
+                val type = CastXml.guessContentType(url, "video/mp4")
+                runCatching { proxy.registerStream(url, host, type) }
+                    .getOrNull()
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { CastSource(it, type) }
+            }
 
-        return sources.distinctBy { it.url }
+        val ordered = orderCastSources(muxed = muxedSource, hls = hlsSources)
+        // Also written to the diagnostics log, so the URL can be read off Settings > Diagnostics when
+        // a receiver opens its session and then never starts playing.
+        PlayerDiagnostics.logWarning(
+            TAG,
+            "Cast sources: " + ordered.joinToString(" | ") { "${it.contentType} ${it.url}" },
+        )
+        return ordered
     }
 }
+
+/**
+ * The order a Cast device is offered our sources in.
+ *
+ * A cheap TV's Cast app is a thin Default Media Receiver: a plain progressive MP4 starts far more
+ * reliably on it than an HLS playlist whose audio sits in a separate rendition. That playlist was
+ * what it was handed first, and on 25 Dec the session opened, the TV stayed on the Cast logo and
+ * nothing played. The MP4 goes first now and the playlist stays as the fallback for devices that
+ * need it.
+ */
+internal fun orderCastSources(
+    muxed: CastSource?,
+    hls: List<CastSource>,
+): List<CastSource> = (listOfNotNull(muxed) + hls).distinctBy { it.url }
