@@ -340,10 +340,12 @@ class MediaLoader(
         val mediaSource =
             if (localFilePath != null) {
                 val localUri =
-                    if (localFilePath.startsWith("content://")) {
-                        android.net.Uri.parse(localFilePath)
-                    } else {
-                        android.net.Uri.fromFile(File(localFilePath))
+                    when {
+                        // A file of another device on this network, served by it: an ordinary URL,
+                        // read over HTTP with the byte ranges seeking needs.
+                        localFilePath.startsWith("http://") || localFilePath.startsWith("https://") -> android.net.Uri.parse(localFilePath)
+                        localFilePath.startsWith("content://") -> android.net.Uri.parse(localFilePath)
+                        else -> android.net.Uri.fromFile(File(localFilePath))
                     }
                 val localItem =
                     MediaItem

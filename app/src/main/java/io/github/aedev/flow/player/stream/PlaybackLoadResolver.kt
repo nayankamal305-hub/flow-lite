@@ -13,6 +13,7 @@ import io.github.aedev.flow.di.IoDispatcher
 import io.github.aedev.flow.di.NetworkIoDispatcher
 import io.github.aedev.flow.player.quality.FrameRateLimit
 import io.github.aedev.flow.player.quality.MeteredVideoCodec
+import io.github.aedev.flow.sync2.live.HandoffMedia
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -54,6 +55,7 @@ class PlaybackLoadResolver
         private val playerPreferences: PlayerPreferences,
         private val videoDownloadManager: VideoDownloadManager,
         private val sponsorBlockRepository: SponsorBlockRepository,
+        private val handoffMedia: HandoffMedia,
         @NetworkIoDispatcher private val networkDispatcher: CoroutineDispatcher,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) {
@@ -73,6 +75,15 @@ class PlaybackLoadResolver
             val videoId = request.videoId
 
             try {
+                // A handoff from a device that has this video downloaded hands over the address of
+                // its own file on this network: playing it fetches nothing from the internet.
+                val served = if (request.ignoreLocalCopy) null else handoffMedia.take(videoId)
+                currentCoroutineContext().ensureActive()
+                if (served != null) {
+                    Log.d(TAG, "Playing $videoId from the sender's own file at $served")
+                    onStep(ResolvedPlayback.LocalCopyReady(localFilePath = served, offlineSegments = emptyList()))
+                    return
+                }
                 val localCopy = if (request.ignoreLocalCopy) null else localCopyOf(videoId)
                 currentCoroutineContext().ensureActive()
                 if (localCopy != null) {

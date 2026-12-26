@@ -1,6 +1,7 @@
 package io.github.aedev.flow.sync2
 
 import io.github.aedev.flow.sync2.live.LiveMessage
+import io.github.aedev.flow.sync2.live.isValid
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -30,6 +31,30 @@ class LiveMessageWireTest {
     @Test
     fun a_command_leaves_out_the_values_it_does_not_carry() {
         assertEquals("""{"cmd":"pause","to":"ab","type":"cmd"}""", wire(LiveMessage.Cmd("ab", "pause")))
+    }
+
+    @Test
+    fun a_play_names_the_senders_own_file_only_when_it_serves_one() {
+        val served =
+            LiveMessage.Play(
+                "ab",
+                "v",
+                0,
+                false,
+                null,
+                emptyList(),
+                0,
+                LiveMessage.PLAYING,
+                media = "http://192.168.1.5:8080/l/a1b2c3d4.mp4",
+            )
+        assertTrue(wire(served), "\"media\":\"http://192.168.1.5:8080/l/a1b2c3d4.mp4\"" in wire(served))
+        assertTrue(served.isValid())
+
+        val streamed = LiveMessage.Play("ab", "v", 0, false, null, emptyList(), 0, LiveMessage.PLAYING)
+        assertFalse(wire(streamed), "media" in wire(streamed))
+        assertTrue(streamed.isValid())
+
+        assertFalse(served.copy(media = "file:///sdcard/Download/a.mp4").isValid())
     }
 
     @Test

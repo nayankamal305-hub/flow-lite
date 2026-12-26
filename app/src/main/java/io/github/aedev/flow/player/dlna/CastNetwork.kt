@@ -59,6 +59,22 @@ internal object CastNetwork {
         return sameSubnet?.ip ?: answeredOn ?: discoveryInterfaces(addresses).firstOrNull()?.ip
     }
 
+    /**
+     * The address on this device that shares a subnet with [peerIp], which is the one a device at
+     * [peerIp] can dial. A phone sharing its hotspot answers with the hotspot address, not with a
+     * Wi-Fi one the device behind the hotspot cannot reach; null when no interface is on its subnet.
+     */
+    fun hostOnSubnetOf(
+        peerIp: String?,
+        addresses: List<LocalIpv4>,
+    ): String? {
+        val peer = peerIp?.let(::ipv4ToInt) ?: return null
+        return addresses
+            .filter { it.up && !it.loopback }
+            .firstOrNull { address -> ipv4ToInt(address.ip)?.let { sameSubnet(it, peer, address.prefixLength) } == true }
+            ?.ip
+    }
+
     /** Every IPv4 address on this device's interfaces, with its prefix length. */
     fun localAddresses(): List<LocalIpv4> {
         val interfaces = runCatching { NetworkInterface.getNetworkInterfaces()?.toList() }.getOrNull().orEmpty()

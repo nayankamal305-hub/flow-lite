@@ -35,6 +35,7 @@ import io.github.aedev.flow.player.stream.CaptionTrackResolver
 import io.github.aedev.flow.player.stream.InnerTubeVideoStreamExtractor
 import io.github.aedev.flow.player.stream.PlaybackLoadResolver
 import io.github.aedev.flow.player.stream.UpcomingPremiereProbe
+import io.github.aedev.flow.sync2.live.HandoffMedia
 import io.github.aedev.flow.utils.NetworkState
 import io.mockk.Runs
 import io.mockk.coEvery
@@ -216,6 +217,7 @@ internal class VideoPlayerViewModelHarness(
                     playerPreferences = playerPreferences,
                     videoDownloadManager = videoDownloadManager,
                     sponsorBlockRepository = sponsorBlockRepository,
+                    handoffMedia = HandoffMedia(),
                     networkDispatcher = testDispatcher,
                     ioDispatcher = testDispatcher,
                 ),

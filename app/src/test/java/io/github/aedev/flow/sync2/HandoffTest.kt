@@ -11,6 +11,7 @@ import io.github.aedev.flow.sync2.device.DeviceKeys
 import io.github.aedev.flow.sync2.live.ConsentAnswer
 import io.github.aedev.flow.sync2.live.Handoff
 import io.github.aedev.flow.sync2.live.LiveChannel
+import io.github.aedev.flow.sync2.live.LanMedia
 import io.github.aedev.flow.sync2.live.LiveConsent
 import io.github.aedev.flow.sync2.live.LiveDevices
 import io.github.aedev.flow.sync2.live.LiveMessage
@@ -83,7 +84,15 @@ class HandoffTest {
                 coEvery { command(any()) } returns null
             }
         val devices = LiveDevices()
-        val handoff = Handoff(channel, devices, consent, local, mockk<NowPlaying> { coEvery { snapshot() } returns now })
+        val handoff =
+            Handoff(
+                channel,
+                devices,
+                consent,
+                local,
+                mockk<NowPlaying> { coEvery { snapshot() } returns now },
+                mockk<LanMedia> { coEvery { urlFor(any(), any()) } returns null },
+            )
         return Device(SyncBytes.toHex(secrets.did), channel, consent, local, handoff, devices)
     }
 

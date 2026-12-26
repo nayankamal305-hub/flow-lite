@@ -13,6 +13,7 @@ import io.github.aedev.flow.innertube.models.response.PlayerResponse
 import io.github.aedev.flow.innertube.models.response.VideoChapter
 import io.github.aedev.flow.player.error.PlayerDiagnostics
 import io.github.aedev.flow.player.stream.model.StreamType
+import io.github.aedev.flow.sync2.live.HandoffMedia
 import io.github.aedev.flow.utils.NetworkState
 import io.mockk.Runs
 import io.mockk.coEvery
@@ -88,6 +89,7 @@ class PlaybackLoadResolverTest {
                 playerPreferences = playerPreferences,
                 videoDownloadManager = videoDownloadManager,
                 sponsorBlockRepository = sponsorBlockRepository,
+                handoffMedia = HandoffMedia(),
                 networkDispatcher = testDispatcher,
                 ioDispatcher = testDispatcher,
             )

@@ -31,6 +31,7 @@ class Handoff
         private val consent: LiveConsent,
         private val local: LocalPlayback,
         private val now: NowPlaying,
+        private val lan: LanMedia,
     ) {
         private val waiting = ConcurrentHashMap<Long, CompletableDeferred<LiveMessage.Result>>()
         private val applied = MutableSharedFlow<String>(extraBufferCapacity = 4)
@@ -99,6 +100,7 @@ class Handoff
                     current.queue,
                     current.index,
                     LiveMessage.PLAYING,
+                    media = lan.urlFor(video, to),
                 )
             val ok = request(play)?.ok == true
             if (ok) local.release()
@@ -142,6 +144,7 @@ class Handoff
                     session.queue,
                     session.index,
                     session.state,
+                    media = lan.urlFor(video, to),
                 )
             val ok = request(play)?.ok == true
             if (ok) live.send(LiveMessage.Cmd(from, "pause"))
@@ -165,7 +168,18 @@ class Handoff
             music: Boolean,
         ): Boolean {
             val (ids, at) = queueWindow(queue, index) ?: return false
-            val play = LiveMessage.Play(to, ids[at], 0, music, now.snapshot().link, ids, at, LiveMessage.PLAYING)
+            val play =
+                LiveMessage.Play(
+                    to,
+                    ids[at],
+                    0,
+                    music,
+                    now.snapshot().link,
+                    ids,
+                    at,
+                    LiveMessage.PLAYING,
+                    media = if (music) null else lan.urlFor(ids[at], to),
+                )
             return request(play)?.ok == true
         }
 

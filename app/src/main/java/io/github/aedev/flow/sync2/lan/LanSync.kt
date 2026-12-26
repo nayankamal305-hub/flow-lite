@@ -110,6 +110,13 @@ class LanSync
         val nearby: StateFlow<Map<String, Long>> = seen.asStateFlow()
 
         /**
+         * Where [did] listened at its last LAN session, for something another device on this network
+         * has to dial this one at, such as a file served to a TV. Null for a device never met on a
+         * network.
+         */
+        suspend fun hostOf(did: String): String? = db.lan().addresses().firstOrNull { it.did == did }?.host
+
+        /**
          * Dials the members remembered from earlier sessions now, without waiting for a live message or
          * the once-a-minute redial. On networks that drop multicast between the members, such as a phone
          * hotspot, these remembered addresses are the only way one finds the other.

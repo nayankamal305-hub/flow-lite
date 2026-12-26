@@ -7,7 +7,9 @@ import android.webkit.MimeTypeMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.InputStream
@@ -19,6 +21,7 @@ import java.net.SocketException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Local HTTP proxy server that relays YouTube streams to DLNA renderers.
@@ -56,6 +59,9 @@ class StreamProxyServer private constructor() {
         private const val BUFFER_SIZE = 64 * 1024 // 64KB chunks
         private const val MAX_CONNECTIONS = 8
 
+        /** A device that took a file this long ago may still be playing it. */
+        private const val LAN_IDLE_MS = 90_000L
+
         @Volatile
         private var instance: StreamProxyServer? = null
 
@@ -78,6 +84,7 @@ class StreamProxyServer private constructor() {
 
     private var serverSocket: ServerSocket? = null
     private val isRunning = AtomicBoolean(false)
+    @Volatile
     private var localPort: Int = 0
 
     /**
@@ -101,12 +108,20 @@ class StreamProxyServer private constructor() {
 
     private val localFiles = ConcurrentHashMap<String, LocalCastFile>()
 
+    /** Files of this device a device on the network is fetching right now. */
+    private val servingLocal = AtomicInteger(0)
+
+    /** When a device last took a file from this proxy, so an idle one is told apart from one in use. */
+    @Volatile
+    private var servedLocalAt: Long = 0L
+
     /**
      * Starts the proxy server on a random available port.
      * Must be called before registerStream().
      */
     fun start() {
         if (isRunning.get()) return
+        localPort = 0
 
         scope.launch {
             try {
@@ -136,6 +151,25 @@ class StreamProxyServer private constructor() {
         }
     }
 
+    /** The port this proxy listens on, or 0 before it listens. */
+    fun port(): Int = localPort
+
+    /** Waits up to [timeoutMs] for the proxy to listen, so an address built now names a real port. */
+    suspend fun awaitStarted(timeoutMs: Long = 3_000L): Boolean {
+        if (isRunning.get() && localPort != 0) return true
+        return withTimeoutOrNull(timeoutMs) {
+            while (!isRunning.get() || localPort == 0) delay(20)
+            true
+        } ?: false
+    }
+
+    /**
+     * Whether a device is taking a file of this device from the proxy now, or took one recently
+     * enough that it is still playing. It says when the phone may go back to sleep.
+     */
+    fun lanServing(): Boolean =
+        servingLocal.get() > 0 || System.currentTimeMillis() - servedLocalAt < LAN_IDLE_MS
+
     /**
      * Stops the proxy server and clears all registered streams.
      */
@@ -151,6 +185,9 @@ class StreamProxyServer private constructor() {
             Log.w(TAG, "Error closing server socket", e)
         }
         serverSocket = null
+        // A stopped proxy names no port: the next start binds a new one, and an address built
+        // before it listens must not name the old one.
+        localPort = 0
         Log.i(TAG, "Proxy stopped")
     }
 
@@ -213,6 +250,8 @@ class StreamProxyServer private constructor() {
         val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(contentType) ?: CastPlaylists.segmentFileExtension(contentType)
         val path = "/l/${java.util.UUID.randomUUID().toString().take(8)}.$extension"
         localFiles[path] = LocalCastFile(resolver, uri, contentType)
+        // A device fetching it counts from the moment it is offered, not from its first request.
+        servedLocalAt = System.currentTimeMillis()
         return "http://$host:$localPort$path"
     }
 
@@ -366,9 +405,16 @@ class StreamProxyServer private constructor() {
             }
 
             localFiles[path]?.let { file ->
-                val served =
-                    method in setOf("GET", "HEAD") && LocalCastSource.serve(file, output, headers["range"], head = method == "HEAD")
-                if (!served) sendError(output, if (method in setOf("GET", "HEAD")) 404 else 405, "Not Served")
+                servedLocalAt = System.currentTimeMillis()
+                servingLocal.incrementAndGet()
+                try {
+                    val served =
+                        method in setOf("GET", "HEAD") && LocalCastSource.serve(file, output, headers["range"], head = method == "HEAD")
+                    if (!served) sendError(output, if (method in setOf("GET", "HEAD")) 404 else 405, "Not Served")
+                } finally {
+                    servingLocal.decrementAndGet()
+                    servedLocalAt = System.currentTimeMillis()
+                }
                 return
             }
 

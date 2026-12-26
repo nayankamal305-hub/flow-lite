@@ -43,6 +43,7 @@ class LocalPlayback
         @ApplicationContext private val context: Context,
         private val choice: RemoteChoice,
         private val details: TrackDetails,
+        private val handoffMedia: HandoffMedia,
         @ApplicationScope private val scope: CoroutineScope,
     ) {
         private val video = EnhancedPlayerManager.getInstance()
@@ -94,7 +95,13 @@ class LocalPlayback
             about: LiveMessage.Now?,
         ): String? {
             withContext(Dispatchers.Main) { PlaybackTarget.here { EnhancedMusicPlayerManager.pause() } }
-            if (!videos.tryEmit(play.video)) return "busy"
+            // A file the sender has downloaded, served on this network, plays from there: the same
+            // bytes at the quality it was downloaded in, and no internet for the video at all.
+            play.media?.let { handoffMedia.remember(play.video, it) }
+            if (!videos.tryEmit(play.video)) {
+                handoffMedia.take(play.video)
+                return "busy"
+            }
             withTimeoutOrNull(START_MS) {
                 GlobalPlayerState.playerState.first { it.currentVideoId == play.video && it.isPrepared }
             } ?: return "unavailable"

@@ -33,7 +33,11 @@ sealed interface LiveMessage {
         val index: Int = 0,
     ) : LiveMessage
 
-    /** Hands the sender's whole session to device [to]. */
+    /**
+     * Hands the sender's whole session to device [to]. [media] is the sender's own file of [video],
+     * served on the local network, when the sender has it downloaded and [to] is on that network;
+     * the receiver plays it instead of fetching the video from the internet.
+     */
     @Serializable
     @SerialName("play")
     data class Play(
@@ -45,6 +49,7 @@ sealed interface LiveMessage {
         val queue: List<String>,
         val index: Int,
         val state: String,
+        val media: String? = null,
     ) : LiveMessage
 
     /** Controls playback on device [to]. */
@@ -93,6 +98,9 @@ sealed interface LiveMessage {
     }
 }
 
+/** A local address a `play` can carry is a URL on the sender's network, never a long one. */
+private const val MEDIA_URL_LIMIT = 512
+
 private fun fits(
     queue: List<String>,
     index: Int,
@@ -102,6 +110,6 @@ private fun fits(
 internal fun LiveMessage.isValid(): Boolean =
     when (this) {
         is LiveMessage.Now -> vol in 0..100 && fits(queue, index)
-        is LiveMessage.Play -> fits(queue, index)
+        is LiveMessage.Play -> fits(queue, index) && (media == null || (media.length <= MEDIA_URL_LIMIT && media.startsWith("http://")))
         else -> true
     }
