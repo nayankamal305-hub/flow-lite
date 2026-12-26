@@ -51,6 +51,7 @@ import io.github.aedev.flow.sync2.roster.Role
 import io.github.aedev.flow.sync2.roster.devicesAddedBy
 import io.github.aedev.flow.sync2.roster.recoveryMember
 import io.github.aedev.flow.sync2.store.FileLayout
+import io.github.aedev.flow.sync2.store.GroupStore
 import io.github.aedev.flow.sync2.store.JoinRequest
 import io.github.aedev.flow.sync2.store.LocalStore
 import io.github.aedev.flow.sync2.store.ServerStore
