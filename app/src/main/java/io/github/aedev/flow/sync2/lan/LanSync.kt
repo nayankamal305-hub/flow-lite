@@ -110,6 +110,15 @@ class LanSync
         val nearby: StateFlow<Map<String, Long>> = seen.asStateFlow()
 
         /**
+         * Dials the members remembered from earlier sessions now, without waiting for a live message or
+         * the once-a-minute redial. On networks that drop multicast between the members, such as a phone
+         * hotspot, these remembered addresses are the only way one finds the other.
+         */
+        fun look() {
+            reachNow.tryEmit(Unit)
+        }
+
+        /**
          * Serves the group this device is in, starting over when it joins another one, the epoch moves
          * on or the network changes. Runs until every [start] has had its [stop].
          */

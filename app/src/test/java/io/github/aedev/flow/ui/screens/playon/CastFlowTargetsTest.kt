@@ -1,6 +1,7 @@
 package io.github.aedev.flow.ui.screens.playon
 
 import com.google.common.truth.Truth.assertThat
+import io.github.aedev.flow.ui.components.shared.FlowCastHint
 import org.junit.Test
 
 /**
@@ -51,5 +52,23 @@ class CastFlowTargetsTest {
         val target = flowCastTargets(listOf(device("tv", "Mi TV 4A", PlayOnGroup.OFFLINE))).single()
         assertThat(target.ready).isFalse()
         assertThat(target.playing).isFalse()
+    }
+
+    @Test
+    fun `a device in no group is pointed at linking a TV`() {
+        assertThat(flowCastHint(linked = false, targets = emptyList())).isEqualTo(FlowCastHint.LINK)
+    }
+
+    @Test
+    fun `a linked group with nothing listed says so instead of showing nothing`() {
+        assertThat(flowCastHint(linked = true, targets = emptyList())).isEqualTo(FlowCastHint.NO_DEVICES)
+    }
+
+    @Test
+    fun `a listed device needs no hint, reachable or not`() {
+        val offline = flowCastTargets(listOf(device("tv", "Mi TV 4A", PlayOnGroup.OFFLINE)))
+        assertThat(flowCastHint(linked = true, targets = offline)).isNull()
+        val ready = flowCastTargets(listOf(device("tv", "Mi TV 4A", PlayOnGroup.AVAILABLE)))
+        assertThat(flowCastHint(linked = true, targets = ready)).isNull()
     }
 }

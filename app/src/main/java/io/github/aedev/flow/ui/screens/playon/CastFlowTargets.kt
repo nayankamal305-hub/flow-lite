@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.screens.playon
 
+import io.github.aedev.flow.ui.components.shared.FlowCastHint
 import io.github.aedev.flow.ui.components.shared.FlowCastTarget
 
 /**
@@ -18,3 +19,18 @@ internal fun flowCastTargets(devices: List<PlayOnDevice>): List<FlowCastTarget> 
                 playing = device.group == PlayOnGroup.PLAYING,
             )
         }
+
+/**
+ * What the cast picker says when it has no device of the group to list: where to link a TV when this
+ * device is in no group, and that a linked group's devices are still being looked for otherwise. An
+ * empty section with nothing said about it is what made a linked TV look like it did not exist.
+ */
+internal fun flowCastHint(
+    linked: Boolean,
+    targets: List<FlowCastTarget>,
+): FlowCastHint? =
+    when {
+        targets.isNotEmpty() -> null
+        linked -> FlowCastHint.NO_DEVICES
+        else -> FlowCastHint.LINK
+    }

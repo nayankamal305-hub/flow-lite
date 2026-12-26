@@ -3103,6 +3103,8 @@
     <string name="cast_flow_playing">Playing there now</string>
     <string name="cast_flow_offline">Not reachable now. Open Flow on it, on the same network</string>
     <string name="cast_flow_setup">Flow on your TV too? Link it once in Settings → Sync devices, then it shows here and plays without casting.</string>
+    <string name="cast_flow_none">Linked, but no other device of the group has answered on this network yet. Open Flow on the TV, keep both on the same network, then look again.</string>
+    <string name="cast_flow_look">Look again</string>
     <string name="cast_kind_chromecast">Chromecast</string>
     <string name="cast_kind_dlna">DLNA</string>
     <string name="cast_kind_dial">TV app (with ads)</string>

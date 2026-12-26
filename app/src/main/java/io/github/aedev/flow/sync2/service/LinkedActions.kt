@@ -159,8 +159,6 @@ class LinkedActions
         /** This group's devices, this one first. */
         suspend fun devices(): List<LinkedDevice> {
             val session = session()
-            val names = deviceNames(session)
-            val me = SyncBytes.toHex(session.device.did)
             // The status is extra; the devices still show without it.
             val seen =
                 try {
@@ -168,6 +166,28 @@ class LinkedActions
                 } catch (_: StoreException) {
                     null
                 }.orEmpty()
+            return listed(session, seen)
+        }
+
+        /**
+         * This group's devices from what this device holds, without asking the store: cheap enough to read
+         * while a sheet is open. The cast picker lists the group's devices too, and it needs them without
+         * a store round trip every time it opens.
+         */
+        suspend fun held(): List<LinkedDevice> =
+            try {
+                listed(Session.open(db, GroupStore(local, null), keys.load()), emptyMap())
+            } catch (_: Exception) {
+                emptyList()
+            }
+
+        /** [session]'s devices, this one first, with [seen] as the last time each was known to sync. */
+        private suspend fun listed(
+            session: Session,
+            seen: Map<String, Long>,
+        ): List<LinkedDevice> {
+            val names = deviceNames(session)
+            val me = SyncBytes.toHex(session.device.did)
             val met = lanMet.times(session.record.groupId)
             val installer = recoveryMember(session.state.members)?.value?.installer
             return session.state.members

@@ -61,8 +61,10 @@ fun CastTargetPickerDialog(
     /** The group's other Flow devices, listed above the cast receivers. */
     flowTargets: List<FlowCastTarget> = emptyList(),
     onFlowTarget: (FlowCastTarget) -> Unit = {},
-    /** Whether to point at linking a TV, shown when this device is in no group yet. */
-    flowSetupHint: Boolean = false,
+    /** What to say when no device of the group is listed: where to link a TV, or that they are still being found. */
+    flowHint: FlowCastHint? = null,
+    /** Asks the group's devices to be looked for again now, without multicast discovery. */
+    onFlowLook: () -> Unit = {},
     onCastDeviceSelected: (ChromecastTarget) -> Unit,
     onDlnaDeviceSelected: (DlnaDevice) -> Unit,
     onDialDeviceSelected: (DialTarget) -> Unit,
@@ -196,13 +198,22 @@ fun CastTargetPickerDialog(
                                 )
                             }
                         }
-                        if (flowTargets.isEmpty() && flowSetupHint) {
+                        if (flowTargets.isEmpty() && flowHint != null) {
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                text = stringResource(R.string.cast_flow_setup),
+                                text =
+                                    stringResource(
+                                        when (flowHint) {
+                                            FlowCastHint.LINK -> R.string.cast_flow_setup
+                                            FlowCastHint.NO_DEVICES -> R.string.cast_flow_none
+                                        },
+                                    ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            if (flowHint == FlowCastHint.NO_DEVICES) {
+                                TextButton(onClick = onFlowLook) { Text(stringResource(R.string.cast_flow_look)) }
+                            }
                         }
                         if (dialDevices.isNotEmpty()) {
                             Spacer(Modifier.height(8.dp))

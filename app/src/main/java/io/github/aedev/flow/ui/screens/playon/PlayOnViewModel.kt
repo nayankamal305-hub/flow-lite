@@ -25,6 +25,7 @@ import io.github.aedev.flow.sync2.live.TrackDetails
 import io.github.aedev.flow.sync2.live.deviceKind
 import io.github.aedev.flow.sync2.service.LinkedActions
 import io.github.aedev.flow.sync2.service.LinkedDevice
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
@@ -37,17 +38,25 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /** How long a device's row says a move to it failed. */
 private const val FAILED_MS = 4_000L
+
+/**
+ * How often the group's devices are read again while a sheet shows them. The roster is what says which
+ * devices exist, so a device that joined or answered since is listed without reopening the sheet.
+ */
+private const val ROSTER_MS = 5_000L
 
 /** Whether the "Play on" sheet is open, shared by the buttons that open it and the shell that shows it. */
 @Singleton
@@ -105,15 +114,13 @@ class PlayOnViewModel
         private val consent: LiveConsent,
         private val remote: RemoteChoice,
         private val details: TrackDetails,
-        lan: LanSync,
+        private val lan: LanSync,
         sheet: PlayOnSheet,
     ) : ViewModel() {
         private val local = MutableStateFlow<LiveMessage.Now?>(null)
-        private val roster = MutableStateFlow<List<LinkedDevice>>(emptyList())
         private val moving = MutableStateFlow(false)
         private val target = MutableStateFlow<String?>(null)
         private val failure = MutableStateFlow<String?>(null)
-        private val me = MutableStateFlow<String?>(null)
         private val closedHints = MutableStateFlow<Map<String, String?>>(emptyMap())
 
         private val names = MutableStateFlow<Map<String, String>>(emptyMap())
@@ -192,17 +199,47 @@ class PlayOnViewModel
 
         val musicStarted: SharedFlow<Unit> = playback.musicStarted
 
+        /**
+         * This device's id in the group and the devices it holds, read now and again while something
+         * shows them. The cast picker lists these devices too, so they can't be left waiting for the
+         * "Play on" sheet to be opened first, which is what kept that section empty.
+         */
+        private val held: Flow<Pair<String?, List<LinkedDevice>>> =
+            flow {
+                while (true) {
+                    val id = channel.me()
+                    val devices = withContext(Dispatchers.IO) { runCatching { actions.held() }.getOrNull() ?: emptyList() }
+                    emit(id to devices)
+                    delay(ROSTER_MS)
+                }
+            }
+
+        /** When the store last saw each device sync, read once when the sheet opens; extra, not the list. */
+        private val storeSeen = MutableStateFlow<Map<String, Long>>(emptyMap())
+
+        private val group: Flow<Pair<String?, List<LinkedDevice>>> =
+            combine(held, storeSeen) { (id, all), seen ->
+                id to all.map { device -> seen[device.id]?.let { at -> device.withSeen(at) } ?: device }
+            }
+
         val devices: StateFlow<List<PlayOnDevice>> =
             combine(
-                roster,
+                group,
                 live.devices,
                 live.online,
                 lan.nearby,
-                combine(local, me) { now, id -> now to id },
-            ) { all, peers, _, nearby, (localNow, id) ->
+                local,
+            ) { (id, all), peers, _, nearby, localNow ->
                 val at = System.currentTimeMillis()
                 playOnDevices(all, peers, nearby, localNow, id, deviceKind(context)) { live.isOnline(it, at) }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+        /**
+         * Asks the LAN transport to dial the group's remembered addresses now, so a device that the
+         * network's multicast doesn't reach (a phone hotspot, for one) is still met without waiting
+         * for a live message or the once-a-minute redial.
+         */
+        fun look() = lan.look()
 
         /** The active device's session: this device playing, else the device driven from here, else what this one holds. */
         val session: StateFlow<PlayOnSession?> =
@@ -233,13 +270,18 @@ class PlayOnViewModel
         }
 
         /**
-         * Reads the devices once and what plays here, then again each time playback or the media
-         * volume changes here, until the sheet closes. Other devices tell their own changes.
+         * Reads what plays here, then again each time playback or the media volume changes here, until
+         * the sheet closes. The devices are read apart from this, so the cast picker has them too, and
+         * other devices tell their own changes.
          */
         suspend fun watch() {
-            me.value = channel.me()
             local.value = nowPlaying.snapshot()
-            roster.value = runCatching { actions.devices() }.getOrDefault(roster.value)
+            storeSeen.value =
+                runCatching { actions.devices() }
+                    .getOrNull()
+                    .orEmpty()
+                    .mapNotNull { device -> device.seen?.let { device.id to it } }
+                    .toMap()
             merge(nowPlaying.changes, volumeChanges(context))
                 .conflate()
                 .collect { local.value = nowPlaying.snapshot() }
@@ -334,8 +376,7 @@ class PlayOnViewModel
 /**
  * The group's devices for the sheet: playing when their latest `now` plays, available when this
  * device can reach them, offline otherwise with when they were last seen (spec/live.md).
- */
-internal fun playOnDevices(
+ */internal fun playOnDevices(
     roster: List<LinkedDevice>,
     peers: Map<String, LivePeer>,
     nearby: Map<String, Long>,
@@ -364,6 +405,9 @@ internal fun playOnDevices(
             nearby = !mine && device.id in nearby,
         )
     }
+
+/** [this] device with [at] as when it was last seen, when that is later than what this device knows. */
+private fun LinkedDevice.withSeen(at: Long): LinkedDevice = if ((seen ?: 0) >= at) this else copy(seen = at)
 
 /** Each change of the media volume, which the platform saves to system settings as it moves. */
 private fun volumeChanges(context: Context): Flow<Unit> =

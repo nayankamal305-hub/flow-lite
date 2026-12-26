@@ -33,6 +33,7 @@ import io.github.aedev.flow.ui.screens.player.state.VideoPlayerPreferencesState
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerUiState
 import io.github.aedev.flow.ui.screens.playon.LocalPlayOn
 import io.github.aedev.flow.ui.screens.playon.PlayOnDevice
+import io.github.aedev.flow.ui.screens.playon.flowCastHint
 import io.github.aedev.flow.ui.screens.playon.flowCastTargets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -116,6 +117,10 @@ internal fun PlayerDialogsContainer(
         val playOnLinked by remember(playOn) {
             playOn?.linked ?: MutableStateFlow(false)
         }.collectAsStateWithLifecycle()
+        val playOnTargets = flowCastTargets(playOnDevices)
+        // A hotspot drops multicast between the phone and the TV, so the TV is asked for by the address
+        // it was linked at as soon as the picker opens, and again whenever the viewer asks.
+        LaunchedEffect(playOn) { playOn?.look() }
         // Both searches run while the picker is open: SSDP for DLNA renderers, Google Cast for
         // Chromecast and the TVs that have it built in.
         LaunchedEffect(Unit) {
@@ -133,17 +138,24 @@ internal fun PlayerDialogsContainer(
             dlnaDevices = dlnaDevices,
             dialDevices = dialDevices,
             diagnostics = castDiagnostics,
-            flowTargets = flowCastTargets(playOnDevices),
-            flowSetupHint = !playOnLinked,
+            flowTargets = playOnTargets,
+            flowHint = flowCastHint(playOnLinked, playOnTargets),
+            onFlowLook = { playOn?.look() },
             onFlowTarget = { target ->
-                playOnDevices.firstOrNull { it.did == target.did }?.let { device ->
-                    ChromecastManager.stopScan()
-                    DialCastManager.stopSearch()
-                    DlnaCastManager.stopDiscovery()
-                    screenState.closeSheet()
-                    playOn?.let { sheet ->
-                        sheet.open.value = true
-                        sheet.playOn(device)
+                if (!target.ready) {
+                    // Not met on this network yet: look again and leave the picker open, so its row turns
+                    // ready here instead of the tap closing the sheet and failing somewhere else.
+                    playOn?.look()
+                } else {
+                    playOnDevices.firstOrNull { it.did == target.did }?.let { device ->
+                        ChromecastManager.stopScan()
+                        DialCastManager.stopSearch()
+                        DlnaCastManager.stopDiscovery()
+                        screenState.closeSheet()
+                        playOn?.let { sheet ->
+                            sheet.open.value = true
+                            sheet.playOn(device)
+                        }
                     }
                 }
             },
