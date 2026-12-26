@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.ScreenShare
@@ -57,6 +58,11 @@ fun CastTargetPickerDialog(
     isCasting: Boolean,
     castingTo: String?,
     title: String,
+    /** The group's other Flow devices, listed above the cast receivers. */
+    flowTargets: List<FlowCastTarget> = emptyList(),
+    onFlowTarget: (FlowCastTarget) -> Unit = {},
+    /** Whether to point at linking a TV, shown when this device is in no group yet. */
+    flowSetupHint: Boolean = false,
     onCastDeviceSelected: (ChromecastTarget) -> Unit,
     onDlnaDeviceSelected: (DlnaDevice) -> Unit,
     onDialDeviceSelected: (DialTarget) -> Unit,
@@ -92,6 +98,31 @@ fun CastTargetPickerDialog(
                     }
 
                     else -> {
+                        // A TV running Flow first: it fetches the video itself, so there is no receiver
+                        // to fall back on and no ad in the way. Everything below is the older routes.
+                        if (flowTargets.isNotEmpty()) {
+                            Text(
+                                text = stringResource(R.string.cast_flow_section),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            flowTargets.forEach { target ->
+                                CastTargetRow(
+                                    name = target.name,
+                                    kind =
+                                        stringResource(
+                                            when {
+                                                target.playing -> R.string.cast_flow_playing
+                                                target.ready -> R.string.cast_flow_ready
+                                                else -> R.string.cast_flow_offline
+                                            },
+                                        ),
+                                    icon = Icons.Outlined.Devices,
+                                    onClick = { onFlowTarget(target) },
+                                )
+                            }
+                            HorizontalDivider()
+                        }
                         CastTargetRow(
                             name = stringResource(R.string.cast_mirror_screen),
                             kind = stringResource(R.string.cast_mirror_screen_detail),
@@ -164,6 +195,14 @@ fun CastTargetPickerDialog(
                                     color = MaterialTheme.colorScheme.error,
                                 )
                             }
+                        }
+                        if (flowTargets.isEmpty() && flowSetupHint) {
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                text = stringResource(R.string.cast_flow_setup),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                         if (dialDevices.isNotEmpty()) {
                             Spacer(Modifier.height(8.dp))

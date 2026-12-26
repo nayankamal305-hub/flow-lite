@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
@@ -166,6 +167,10 @@ class PlayOnViewModel
             val did = remote.did.value ?: return
             act { handoff.control(did, cmd) }
         }
+
+        /** Whether this device is in a group at all, which the cast picker uses to offer its devices or point at linking. */
+        val linked: StateFlow<Boolean> =
+            actions.group.map { it != null }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
         /** Shown when the group can reach a device: the server's live channel is up, or a LAN peer is near. */
         val available: StateFlow<Boolean> =

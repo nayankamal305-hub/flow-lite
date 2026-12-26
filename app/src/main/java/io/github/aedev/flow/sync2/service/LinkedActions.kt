@@ -39,6 +39,7 @@ import io.github.aedev.flow.sync2.linking.join
 import io.github.aedev.flow.sync2.linking.listen
 import io.github.aedev.flow.sync2.linking.newOffer
 import io.github.aedev.flow.sync2.linking.previewServerRestore
+import io.github.aedev.flow.sync2.linking.startsGroupFor
 import io.github.aedev.flow.sync2.linking.previewWebDavRestore
 import io.github.aedev.flow.sync2.linking.readCode
 import io.github.aedev.flow.sync2.linking.removeDevices
@@ -414,7 +415,10 @@ class LinkedActions
                 }
 
                 is Code.New -> {
-                    if (db.groups().group() == null) throw LinkedException.NeedsMember()
+                    // A new device's code is answered by a member, so a device that isn't in a group yet
+                    // starts the group on this network here: scanning the code the other device shows is
+                    // then enough, which is the way round people try first.
+                    if (startsGroupFor(code, linked = db.groups().group() != null)) createOnNetwork()
                     addScanned(session(), code, keys.load(), profiles.welcomeLink(), credentials.webDav(), lanPort(context), ::confirm)
                 }
             }

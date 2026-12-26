@@ -42,6 +42,8 @@ private const val CHECKED_WORDS = 2
 internal fun LinkedRecoveryWords(
     words: String,
     busy: Boolean,
+    /** False on a device with no keyboard, such as a TV: the words are read, never typed back. */
+    askWords: Boolean = true,
     onSaved: () -> Unit,
 ) {
     val list = words.split(' ')
@@ -66,7 +68,7 @@ internal fun LinkedRecoveryWords(
             }
         }
         val saved: @Composable () -> Unit = {
-            SyncActionRow(confirmLabel = stringResource(R.string.linked_words_saved), onConfirm = { checking = true })
+            SyncActionRow(confirmLabel = stringResource(R.string.linked_words_saved), onConfirm = { if (askWords) checking = true else onSaved() })
         }
         // A remote's next stop after the button is the section below; with the button above the code,
         // reaching it scrolls the whole code into view instead of pushing its top under the title.

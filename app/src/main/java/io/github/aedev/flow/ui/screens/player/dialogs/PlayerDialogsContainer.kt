@@ -31,7 +31,11 @@ import io.github.aedev.flow.ui.screens.player.state.PlayerScreenState
 import io.github.aedev.flow.ui.screens.player.state.PlayerSheet
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerPreferencesState
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerUiState
+import io.github.aedev.flow.ui.screens.playon.LocalPlayOn
+import io.github.aedev.flow.ui.screens.playon.PlayOnDevice
+import io.github.aedev.flow.ui.screens.playon.flowCastTargets
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -103,6 +107,15 @@ internal fun PlayerDialogsContainer(
         val castDiagnostics by ChromecastManager.diagnostics.collectAsStateWithLifecycle()
         val dialDevices by DialCastManager.devices.collectAsStateWithLifecycle()
         val isDialSearching by DialCastManager.isSearching.collectAsStateWithLifecycle()
+        // The group's other Flow devices, which play the video themselves: the route a TV running Flow
+        // uses, and the only one that works on a TV with no cast receiver in it.
+        val playOn = LocalPlayOn.current
+        val playOnDevices by remember(playOn) {
+            playOn?.devices ?: MutableStateFlow(emptyList<PlayOnDevice>())
+        }.collectAsStateWithLifecycle()
+        val playOnLinked by remember(playOn) {
+            playOn?.linked ?: MutableStateFlow(false)
+        }.collectAsStateWithLifecycle()
         // Both searches run while the picker is open: SSDP for DLNA renderers, Google Cast for
         // Chromecast and the TVs that have it built in.
         LaunchedEffect(Unit) {
@@ -120,6 +133,20 @@ internal fun PlayerDialogsContainer(
             dlnaDevices = dlnaDevices,
             dialDevices = dialDevices,
             diagnostics = castDiagnostics,
+            flowTargets = flowCastTargets(playOnDevices),
+            flowSetupHint = !playOnLinked,
+            onFlowTarget = { target ->
+                playOnDevices.firstOrNull { it.did == target.did }?.let { device ->
+                    ChromecastManager.stopScan()
+                    DialCastManager.stopSearch()
+                    DlnaCastManager.stopDiscovery()
+                    screenState.closeSheet()
+                    playOn?.let { sheet ->
+                        sheet.open.value = true
+                        sheet.playOn(device)
+                    }
+                }
+            },
             isSearching = isDlnaDiscovering || isCastScanning || isDialSearching,
             isCasting = ChromecastManager.isCasting || DlnaCastManager.isCasting,
             castingTo = castDeviceName ?: dlnaDeviceName?.friendlyName,

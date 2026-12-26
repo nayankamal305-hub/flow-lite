@@ -57,7 +57,10 @@ internal fun LinkedAlerts(
     }
     RecoveryNotice(state, onAnswerRecoveryNotice, onRemoveAfterNotice)
     if (!state.recoverySaved) {
-        SettingsNotice(text = stringResource(R.string.linked_recovery_unsaved), icon = Icons.Outlined.Warning)
+        // Nothing waits on this: the group works, and the words are there whenever the user asks.
+        SettingsNotice(text = stringResource(R.string.linked_recovery_unsaved), icon = Icons.Outlined.Warning) {
+            NoticeButton(stringResource(R.string.linked_words_back_up), !state.busy) { onReplaceWords() }
+        }
     }
     state.requests.forEach { request ->
         SettingsNotice(

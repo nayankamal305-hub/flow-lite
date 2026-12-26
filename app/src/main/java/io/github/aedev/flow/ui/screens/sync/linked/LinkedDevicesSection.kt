@@ -49,7 +49,7 @@ internal fun LinkedDevicesSection(
     var scanning by rememberSaveable { mutableStateOf(false) }
     when {
         words != null -> {
-            LinkedRecoveryWords(words, state.busy, viewModel::confirmWordsSaved)
+            LinkedRecoveryWords(words, state.busy, askWords = !hostOnly, onSaved = viewModel::confirmWordsSaved)
         }
 
         link != LinkPhase.Idle -> {

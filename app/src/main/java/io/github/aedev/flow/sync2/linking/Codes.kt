@@ -63,6 +63,15 @@ fun readCode(text: String): Code {
     }
 }
 
+/**
+ * Whether answering [code] here means starting the group on this device first: a new device's code can
+ * only be answered by a member, so a device that isn't in a group yet starts one and adds that device.
+ */
+internal fun startsGroupFor(
+    code: Code,
+    linked: Boolean,
+): Boolean = code is Code.New && !linked
+
 /** A code this device shows, valid until it stops listening. */
 class Offer internal constructor(
     val qr: String,

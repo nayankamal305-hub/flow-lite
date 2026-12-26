@@ -223,16 +223,18 @@ internal class LinkedDevicesViewModel
                 refreshLoginWaiting()
             }
 
+        // Creating a group no longer stops the screen on the recovery words: the group is ready at
+        // once, and the words stay one tap away under Recovery words for whoever wants them.
         fun create(
             url: String,
             adminToken: String,
-        ) = run { local.update { it.copy(words = actions.create(url, adminToken)) } }
+        ) = run { actions.create(url, adminToken) }
 
         fun createOnWebDav(
             url: String,
             user: String,
             password: String,
-        ) = run { local.update { it.copy(words = actions.createOnWebDav(url, user, password)) } }
+        ) = run { actions.createOnWebDav(url, user, password) }
 
         fun restoreFromWebDav(
             url: String,
@@ -271,9 +273,9 @@ internal class LinkedDevicesViewModel
         fun resetAndCreate(
             url: String,
             adminToken: String,
-        ) = run { local.update { it.copy(words = actions.resetAndCreate(url, adminToken)) } }
+        ) = run { actions.resetAndCreate(url, adminToken) }
 
-        fun createOnNetwork() = run { local.update { it.copy(words = actions.createOnNetwork()) } }
+        fun createOnNetwork() = run { actions.createOnNetwork() }
 
         fun restore(
             url: String,

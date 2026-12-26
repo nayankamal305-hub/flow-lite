@@ -3098,6 +3098,11 @@
     <string name="cast_searching">Looking for Cast devices and TVs on this network…</string>
     <string name="cast_no_devices">No Cast device or DLNA renderer found.</string>
     <string name="cast_same_wifi_hint">Make sure the TV is switched on and on the same Wi-Fi network as this phone.</string>
+    <string name="cast_flow_section">Play on your Flow devices</string>
+    <string name="cast_flow_ready">Plays there, this phone becomes the remote</string>
+    <string name="cast_flow_playing">Playing there now</string>
+    <string name="cast_flow_offline">Not reachable now. Open Flow on it, on the same network</string>
+    <string name="cast_flow_setup">Flow on your TV too? Link it once in Settings → Sync devices, then it shows here and plays without casting.</string>
     <string name="cast_kind_chromecast">Chromecast</string>
     <string name="cast_kind_dlna">DLNA</string>
     <string name="cast_kind_dial">TV app (with ads)</string>
@@ -3341,7 +3346,8 @@
     <string name="linked_error_group_missing">The server no longer has this group. It may have been reset, or the address now points to another server.</string>
     <string name="linked_removed_title">This device was removed</string>
     <string name="linked_removed_body">This device is no longer in the group, so it stopped syncing. Forget the group here to link it again.</string>
-    <string name="linked_recovery_unsaved">Your recovery words aren\'t confirmed yet.</string>
+    <string name="linked_recovery_unsaved">No recovery words saved on paper yet. You can back them up any time from Recovery words below.</string>
+    <string name="linked_words_back_up">Back up words</string>
     <string name="linked_replace_words">Replace recovery words</string>
     <string name="linked_replace_words_hint">Get new words if the old ones were lost or someone else saw them</string>
     <string name="linked_replace_words_title">Replace your recovery words?</string>
