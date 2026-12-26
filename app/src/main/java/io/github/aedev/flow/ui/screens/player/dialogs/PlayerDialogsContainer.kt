@@ -5,7 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -13,12 +16,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.player.EnhancedPlayerManager
+import io.github.aedev.flow.player.cast.CastFailure
 import io.github.aedev.flow.player.cast.ChromecastManager
 import io.github.aedev.flow.player.cast.ChromecastSource
 import io.github.aedev.flow.player.cast.DialCastManager
+import io.github.aedev.flow.player.cast.ScreenMirroring
 import io.github.aedev.flow.player.dlna.DlnaCastManager
 import io.github.aedev.flow.player.state.EnhancedPlayerState
+import io.github.aedev.flow.ui.components.shared.CastProblemDialog
 import io.github.aedev.flow.ui.components.shared.CastTargetPickerDialog
+import io.github.aedev.flow.ui.components.shared.MirroringHelpDialog
 import io.github.aedev.flow.ui.screens.player.VideoPlayerViewModel
 import io.github.aedev.flow.ui.screens.player.state.PlayerScreenState
 import io.github.aedev.flow.ui.screens.player.state.PlayerSheet
@@ -43,6 +50,11 @@ internal fun PlayerDialogsContainer(
 ) {
     val playerPreferences = prefs.preferences
     val coroutineScope = rememberCoroutineScope()
+    val context = LocalContext.current
+    // What the TV did when the video did not start, and the mirroring route that plays on a TV with
+    // no receiver of its own. Both outlive the cast sheet, which closes on every pick.
+    var castProblem by remember { mutableStateOf<CastFailure?>(null) }
+    var showMirroringHelp by remember { mutableStateOf(false) }
 
     if (screenState.activeSheet == PlayerSheet.Download && !hostedInSidePanel) {
         PlayerDownloadSheetHost(
@@ -91,7 +103,6 @@ internal fun PlayerDialogsContainer(
         val castDiagnostics by ChromecastManager.diagnostics.collectAsStateWithLifecycle()
         val dialDevices by DialCastManager.devices.collectAsStateWithLifecycle()
         val isDialSearching by DialCastManager.isSearching.collectAsStateWithLifecycle()
-        val context = LocalContext.current
         // Both searches run while the picker is open: SSDP for DLNA renderers, Google Cast for
         // Chromecast and the TVs that have it built in.
         LaunchedEffect(Unit) {
@@ -150,7 +161,9 @@ internal fun PlayerDialogsContainer(
                                 title = video.title,
                                 // The phone keeps playing until the TV actually starts.
                                 onStarted = { playerManager.pause() },
-                                onFailed = { Toast.makeText(context, R.string.cast_connect_failed, Toast.LENGTH_LONG).show() },
+                                // A toast left the viewer with a paused phone and a TV on its Cast
+                                // logo, and no idea which of the two had gone wrong.
+                                onFailed = { failure -> castProblem = failure },
                             )
                     if (!started) {
                         Toast.makeText(context, R.string.dlna_cast_no_stream, Toast.LENGTH_SHORT).show()
@@ -191,11 +204,21 @@ internal fun PlayerDialogsContainer(
                     // The launch is a plain HTTP request to the TV, so it stays off the main thread.
                     val launched = withContext(Dispatchers.IO) { DialCastManager.play(video.id, target) }
                     if (launched) {
-                        EnhancedPlayerManager.getInstance().pause()
+                        // The TV's own app opens without the video: this phone cannot hand a video to
+                        // a YouTube TV app, so it keeps playing and the viewer is told where the
+                        // mirroring route is instead of being left with a dead screen.
+                        Toast.makeText(context, R.string.cast_dial_opened, Toast.LENGTH_LONG).show()
                     } else {
                         Toast.makeText(context, R.string.cast_dial_failed, Toast.LENGTH_LONG).show()
                     }
                 }
+            },
+            onMirrorSelected = {
+                screenState.closeSheet()
+                ChromecastManager.stopScan()
+                DialCastManager.stopSearch()
+                DlnaCastManager.stopDiscovery()
+                showMirroringHelp = true
             },
             onStopCasting = {
                 ChromecastManager.stop()
@@ -208,6 +231,29 @@ internal fun PlayerDialogsContainer(
                 DlnaCastManager.stopDiscovery()
                 screenState.closeSheet()
             },
+        )
+    }
+
+    castProblem?.let { failure ->
+        CastProblemDialog(
+            failure = failure,
+            onMirror = {
+                castProblem = null
+                showMirroringHelp = true
+            },
+            onDismiss = { castProblem = null },
+        )
+    }
+
+    if (showMirroringHelp) {
+        MirroringHelpDialog(
+            settingsAvailable = ScreenMirroring.available(context),
+            onOpenSettings = {
+                if (!ScreenMirroring.open(context)) {
+                    Toast.makeText(context, R.string.mirror_help_no_settings, Toast.LENGTH_LONG).show()
+                }
+            },
+            onDismiss = { showMirroringHelp = false },
         )
     }
 }

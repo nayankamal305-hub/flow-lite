@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.ScreenShare
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -28,6 +29,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.player.cast.CastDiagnostics
+import io.github.aedev.flow.player.cast.CastFinderResult
+import io.github.aedev.flow.player.cast.CastRoutePolicy
 import io.github.aedev.flow.player.cast.ChromecastTarget
 import io.github.aedev.flow.player.cast.DialTarget
 import io.github.aedev.flow.player.dlna.DlnaDevice
@@ -36,7 +39,10 @@ import io.github.aedev.flow.player.dlna.DlnaDevice
  * The screens on this network a video can play on:
  *  - Cast devices, which play the video from this phone,
  *  - DLNA renderers, which do the same over UPnP,
- *  - TVs that only run their own YouTube app, which Flow can ask to open the video over DIAL.
+ *  - TVs that only run their own YouTube app, which Flow can ask to open over DIAL.
+ *
+ * Mirroring comes first and is always offered: it is the one route that plays a video on a TV with no
+ * receiver inside it, and the TV shows a copy of this phone's screen rather than YouTube's player.
  *
  * When nothing is found the dialog says what was actually checked, so an empty list is not the only
  * thing the viewer sees.
@@ -54,6 +60,7 @@ fun CastTargetPickerDialog(
     onCastDeviceSelected: (ChromecastTarget) -> Unit,
     onDlnaDeviceSelected: (DlnaDevice) -> Unit,
     onDialDeviceSelected: (DialTarget) -> Unit,
+    onMirrorSelected: () -> Unit,
     onStopCasting: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -85,6 +92,13 @@ fun CastTargetPickerDialog(
                     }
 
                     else -> {
+                        CastTargetRow(
+                            name = stringResource(R.string.cast_mirror_screen),
+                            kind = stringResource(R.string.cast_mirror_screen_detail),
+                            icon = Icons.Rounded.ScreenShare,
+                            onClick = onMirrorSelected,
+                        )
+                        HorizontalDivider()
                         if (!found) {
                             Text(
                                 text = stringResource(if (isSearching) R.string.cast_searching else R.string.cast_no_devices),
@@ -153,8 +167,17 @@ fun CastTargetPickerDialog(
                         }
                         if (dialDevices.isNotEmpty()) {
                             Spacer(Modifier.height(8.dp))
+                            val tvAppOnly =
+                                CastRoutePolicy.result(
+                                    castCount = castDevices.size,
+                                    dlnaCount = dlnaDevices.size,
+                                    tvAppCount = dialDevices.size,
+                                ) == CastFinderResult.TV_APP_ONLY
                             Text(
-                                text = stringResource(R.string.cast_dial_hint),
+                                text =
+                                    stringResource(
+                                        if (tvAppOnly) R.string.cast_tv_app_only else R.string.cast_dial_hint,
+                                    ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

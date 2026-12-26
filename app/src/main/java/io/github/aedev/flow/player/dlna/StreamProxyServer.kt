@@ -94,6 +94,9 @@ class StreamProxyServer private constructor() {
         val headers: Map<String, String> = emptyMap(),
     )
 
+    /** How many times a renderer asked for each path, which is how a stalled cast is told apart. */
+    private val fetchCounts = ConcurrentHashMap<String, Int>()
+
     private val hlsPlaylists = ConcurrentHashMap<String, String>()
 
     private val localFiles = ConcurrentHashMap<String, LocalCastFile>()
@@ -139,6 +142,7 @@ class StreamProxyServer private constructor() {
     fun stop() {
         isRunning.set(false)
         streams.clear()
+        fetchCounts.clear()
         hlsPlaylists.clear()
         localFiles.clear()
         try {
@@ -148,6 +152,18 @@ class StreamProxyServer private constructor() {
         }
         serverSocket = null
         Log.i(TAG, "Proxy stopped")
+    }
+
+    /**
+     * How many times a renderer asked this phone for [url], one of the URLs this proxy handed out.
+     *
+     * A Cast device that opens its session and then sits on its logo either never reached this phone
+     * (0) or reached it and could not play what it fetched (more than 0). The two need different
+     * answers, so the cast flow reads this before it reports a failure.
+     */
+    fun fetches(url: String): Int {
+        val path = runCatching { java.net.URI(url).path }.getOrNull() ?: return 0
+        return fetchCounts[path] ?: 0
     }
 
     /**
@@ -331,6 +347,7 @@ class StreamProxyServer private constructor() {
             val method = parts[0].uppercase()
             // Renderers may append their own query parameters; the proxy keys purely on the path.
             val path = parts[1].substringBefore('?')
+            fetchCounts.merge(path, 1) { seen, _ -> seen + 1 }
 
             // HLS playlist endpoint (/h/…)
             if (path.startsWith("/h/") && path.endsWith(".m3u8")) {

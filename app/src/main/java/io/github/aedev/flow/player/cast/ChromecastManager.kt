@@ -1,6 +1,7 @@
 package io.github.aedev.flow.player.cast
 
 import android.content.Context
+import android.os.SystemClock
 import android.util.Log
 import androidx.mediarouter.media.MediaRouteSelector
 import androidx.mediarouter.media.MediaRouter
@@ -16,6 +17,7 @@ import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.cast.framework.SessionManagerListener
 import com.google.android.gms.cast.framework.media.RemoteMediaClient
+import io.github.aedev.flow.player.dlna.StreamProxyServer
 import io.github.aedev.flow.player.error.PlayerDiagnostics
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -44,6 +46,17 @@ data class CastDiagnostics(
     val error: String? = null,
 )
 
+/**
+ * Why a Cast device did not start the video, in the terms that decide what the viewer does next.
+ *
+ * [outcome] separates a TV that never reached this phone from one that fetched the video and still
+ * could not play it: the first is a network problem, the second is the TV's own player.
+ */
+data class CastFailure(
+    val message: String,
+    val outcome: CastStartPolicy.Outcome,
+)
+
 /** A media URL on this phone and the content type the Cast device should open it as. */
 data class CastSource(
     val url: String,
@@ -65,7 +78,6 @@ data class CastSource(
 object ChromecastManager {
     private const val TAG = "ChromecastManager"
     private const val CONNECT_TIMEOUT_MS = 12_000L
-    private const val START_TIMEOUT_MS = 12_000L
 
     private val scope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
 
@@ -289,7 +301,7 @@ object ChromecastManager {
         sources: List<CastSource>,
         title: String,
         onStarted: () -> Unit = {},
-        onFailed: (String) -> Unit = {},
+        onFailed: (CastFailure) -> Unit = {},
     ): Boolean {
         val cast = castContextOf(context) ?: return false
         if (sources.isEmpty()) return false
@@ -302,31 +314,43 @@ object ChromecastManager {
                 val session = awaitSession(cast)
                 if (session == null) {
                     Log.w(TAG, "Cast session did not connect")
-                    onFailed("The TV did not accept the connection")
+                    onFailed(CastFailure("The TV did not accept the connection", CastStartPolicy.Outcome.TV_NEVER_FETCHED))
                     return@launch
                 }
                 _connectedName.value = session.castDevice?.friendlyName ?: target.name
                 val client = session.remoteMediaClient
                 if (client == null) {
                     Log.w(TAG, "No media client on the cast session")
-                    onFailed("The TV did not offer a player")
+                    onFailed(CastFailure("The TV did not offer a player", CastStartPolicy.Outcome.TV_COULD_NOT_PLAY))
                     return@launch
                 }
+                var lastOutcome = CastStartPolicy.Outcome.TV_NEVER_FETCHED
                 for (source in sources) {
                     // Both lines carry the URL: the diagnostics log is what he can copy out of the app
                     // (Settings > Diagnostics) when a receiver opens its session and plays nothing.
                     Log.i(TAG, "Loading on ${target.name}: ${source.contentType} ${source.url}")
                     PlayerDiagnostics.logWarning(TAG, "cast load ${source.contentType} ${source.url}")
                     load(client, source, title)
-                    if (awaitPlayback(client)) {
+                    if (awaitPlayback(client, source)) {
                         onStarted()
                         return@launch
                     }
-                    Log.w(TAG, "Receiver did not start ${source.contentType} ${source.url}, trying the next source")
+                    // Did the receiver even fetch this source from this phone? A receiver that never
+                    // asked has a network problem; one that asked and stayed on its logo cannot play
+                    // the stream, which is what the viewer is told.
+                    lastOutcome = CastStartPolicy.outcome(playing = false, receiverFetched = wasFetched(source))
+                    Log.w(
+                        TAG,
+                        "Receiver did not start ${source.contentType} ${source.url} (${lastOutcome.name.lowercase()}), " +
+                            "trying the next source",
+                    )
                 }
                 Log.w(TAG, "Nothing played on ${target.name}, last source ${sources.lastOrNull()?.url}")
-                PlayerDiagnostics.logWarning(TAG, "Nothing played on ${target.name}, last source ${sources.lastOrNull()?.url}")
-                onFailed("The TV did not start playing")
+                PlayerDiagnostics.logWarning(
+                    TAG,
+                    "Nothing played on ${target.name} (${lastOutcome.name.lowercase()}), last source ${sources.lastOrNull()?.url}",
+                )
+                onFailed(CastFailure("The TV did not start playing", lastOutcome))
             }
         return true
     }
@@ -387,14 +411,37 @@ object ChromecastManager {
             .onFailure { Log.w(TAG, "Load failed: ${it.message}") }
     }
 
-    private suspend fun awaitPlayback(client: RemoteMediaClient): Boolean =
-        withTimeoutOrNull(START_TIMEOUT_MS) {
+    /** Whether this phone's proxy was asked for [source], which a receiver that reached us will have done. */
+    private fun wasFetched(source: CastSource): Boolean = runCatching { StreamProxyServer.getInstance().fetches(source.url) > 0 }.getOrDefault(false)
+
+    /**
+     * Waits for the receiver to report PLAYING, which is the only state that means the video is on
+     * the TV. BUFFERING is the receiver's logo screen, and a receiver that stays there has either
+     * not reached this phone or cannot play what it fetched; both are reported as a failure now.
+     */
+    private suspend fun awaitPlayback(
+        client: RemoteMediaClient,
+        source: CastSource,
+    ): Boolean =
+        withTimeoutOrNull(CastStartPolicy.FETCHING_WAIT_MS + 5_000L) {
             var playing = false
-            while (!playing) {
+            var stop = false
+            val startedAt = SystemClock.elapsedRealtime()
+            while (!stop) {
                 val state = client.playerState
-                playing = state == MediaStatus.PLAYER_STATE_PLAYING || state == MediaStatus.PLAYER_STATE_BUFFERING
-                if (!playing && state == MediaStatus.PLAYER_STATE_IDLE && client.idleReason == MediaStatus.IDLE_REASON_ERROR) break
-                if (!playing) delay(500)
+                playing = state == MediaStatus.PLAYER_STATE_PLAYING
+                val buffering = state == MediaStatus.PLAYER_STATE_BUFFERING
+                val errored =
+                    state == MediaStatus.PLAYER_STATE_IDLE && client.idleReason == MediaStatus.IDLE_REASON_ERROR
+                stop =
+                    errored ||
+                    !CastStartPolicy.keepWaiting(
+                        elapsedMs = SystemClock.elapsedRealtime() - startedAt,
+                        playing = playing,
+                        buffering = buffering,
+                        receiverFetched = wasFetched(source),
+                    )
+                if (!stop) delay(500)
             }
             playing
         } ?: false
