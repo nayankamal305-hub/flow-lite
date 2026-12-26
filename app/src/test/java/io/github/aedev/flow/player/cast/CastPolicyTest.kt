@@ -49,33 +49,33 @@ class CastPolicyTest {
 
     @Test
     fun `buffering is not a start`() {
-        assertThat(CastStartPolicy.keepWaiting(elapsedMs = 2_000, playing = false, buffering = true, receiverFetched = false))
+        assertThat(CastStartPolicy.keepWaiting(elapsedMs = 2_000L, playing = false, buffering = true, receiverFetched = false))
             .isTrue()
     }
 
     @Test
     fun `a receiver that never reached this phone is given up on after the first budget`() {
-        assertThat(CastStartPolicy.keepWaiting(elapsedMs = 20_000, playing = false, buffering = true, receiverFetched = false))
+        assertThat(CastStartPolicy.keepWaiting(elapsedMs = 20_000L, playing = false, buffering = true, receiverFetched = false))
             .isFalse()
     }
 
     @Test
     fun `a receiver that is fetching keeps its extra time`() {
-        assertThat(CastStartPolicy.keepWaiting(elapsedMs = 20_000, playing = false, buffering = true, receiverFetched = true))
+        assertThat(CastStartPolicy.keepWaiting(elapsedMs = 20_000L, playing = false, buffering = true, receiverFetched = true))
             .isTrue()
     }
 
     @Test
     fun `a receiver still buffering at the end of the extra time is given up on`() {
-        assertThat(CastStartPolicy.keepWaiting(elapsedMs = 45_000, playing = false, buffering = true, receiverFetched = true))
+        assertThat(CastStartPolicy.keepWaiting(elapsedMs = 45_000L, playing = false, buffering = true, receiverFetched = true))
             .isFalse()
     }
 
     @Test
     fun `playing stops the wait, and so does an idle receiver`() {
-        assertThat(CastStartPolicy.keepWaiting(elapsedMs = 500, playing = true, buffering = false, receiverFetched = true))
+        assertThat(CastStartPolicy.keepWaiting(elapsedMs = 500L, playing = true, buffering = false, receiverFetched = true))
             .isFalse()
-        assertThat(CastStartPolicy.keepWaiting(elapsedMs = 500, playing = false, buffering = false, receiverFetched = false))
+        assertThat(CastStartPolicy.keepWaiting(elapsedMs = 500L, playing = false, buffering = false, receiverFetched = false))
             .isFalse()
     }
 
