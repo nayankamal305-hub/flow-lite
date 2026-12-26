@@ -79,10 +79,11 @@ android {
             useSupportLibrary = true
         }
 
-        // arm64 only: the lite build is for this phone, and the 32-bit copy of every native library
-        // is dead weight in an APK that has to stay small.
+        // Both ABIs: the phone is arm64, and Android TV sets like the Mi TV 4A run a 32-bit userspace
+        // even on a 64-bit SoC, so an arm64-only APK does not install on them at all. The native
+        // libraries are four small JNI shims (about 54 KB), so the 32-bit copy costs almost nothing.
         ndk {
-            abiFilters.addAll(listOf("arm64-v8a"))
+            abiFilters.addAll(listOf("arm64-v8a", "armeabi-v7a"))
         }
     }
 

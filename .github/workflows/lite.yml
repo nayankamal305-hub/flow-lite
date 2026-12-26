@@ -19,7 +19,7 @@ jobs:
         env:
           NIGHTLY_KS_B64: ${{ secrets.NIGHTLY_KS_B64 }}
       - name: Unit tests (history)
-        run: ./gradlew :app:testGithubDebugUnitTest --tests '*WatchHistoryClearTest' --tests '*HistoryViewModelTest' --tests '*MusicHistorySeparationTest' --tests '*WatchSessionTrackerTest' --tests '*MusicVideoSwitchFlowTest' --tests '*ActiveMiniPlayerTest' --tests '*VideoNotificationLikeTest' --tests '*VideoSessionControlsTest' --tests '*MusicHistoryTextTest' --tests '*VideoLastPlayedCardTest' --tests '*MusicHistoryFilterTest' --tests '*MusicLanguageFilterTest' --tests '*MeteredVideoCodecTest' --tests '*AudioOnlySourcePolicyTest' --tests '*AudioOnlyModeTest' --tests '*SubscriptionsOnlyFeedTest' --tests '*HomeSubscriptionScopeWatchedTest' --tests '*PlayerDurationCacheTest' --tests '*ServiceStartPolicyTest' --tests '*CastPickerThreadTest' --tests '*CastSourceOrderTest' --tests '*CastPolicyTest' --no-daemon --stacktrace
+        run: ./gradlew :app:testGithubDebugUnitTest --tests '*WatchHistoryClearTest' --tests '*HistoryViewModelTest' --tests '*MusicHistorySeparationTest' --tests '*WatchSessionTrackerTest' --tests '*MusicVideoSwitchFlowTest' --tests '*ActiveMiniPlayerTest' --tests '*VideoNotificationLikeTest' --tests '*VideoSessionControlsTest' --tests '*MusicHistoryTextTest' --tests '*VideoLastPlayedCardTest' --tests '*MusicHistoryFilterTest' --tests '*MusicLanguageFilterTest' --tests '*MeteredVideoCodecTest' --tests '*AudioOnlySourcePolicyTest' --tests '*AudioOnlyModeTest' --tests '*SubscriptionsOnlyFeedTest' --tests '*HomeSubscriptionScopeWatchedTest' --tests '*PlayerDurationCacheTest' --tests '*ServiceStartPolicyTest' --tests '*CastPickerThreadTest' --tests '*CastSourceOrderTest' --tests '*CastPolicyTest' --tests '*TvLauncherEntryTest' --tests '*DeviceFormFactorDetectorTest' --tests '*TvPlayerKeyMapperTest' --tests '*TvTabsTest' --tests '*TvMediaNavigatorTest' --tests '*TvPlayerInputTest' --tests '*TvPlayerOverlayControllerTest' --tests '*TvScrubControllerTest' --tests '*TvUpNextRowsTest' --tests '*TvPlayerPanelWidthTest' --tests '*TvTouchSettingsTest' --no-daemon --stacktrace
       - name: Build
         run: ./gradlew :app:assembleGithubNightly --no-daemon --stacktrace
         env:
@@ -35,4 +35,4 @@ jobs:
           [ -n "$APK" ] || APK=$(find app/build/outputs/apk -name '*.apk' | head -1)
           cp "$APK" flow-lite.apk
           gh release delete lite-latest -y --cleanup-tag || true
-          gh release create lite-latest flow-lite.apk --title "Flow lite (low RAM build)" --notes "Modified build of Flow by A-EDev (GPLv3). Source is this repository."
+          gh release create lite-latest flow-lite.apk --title "Flow lite (phone + Android TV)" --notes "Modified build of Flow by A-EDev (GPLv3). Source is this repository. Runs on Android 8.0+ phones and Android TV; the TV interface opens by itself on a TV. Includes 32-bit (armeabi-v7a) and 64-bit (arm64-v8a) code."
