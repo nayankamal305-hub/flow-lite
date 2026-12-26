@@ -24,6 +24,10 @@ class TvLauncherEntryTest {
             .queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(category), 0)
             .map { it.activityInfo }
 
+    /** An entry opens Flow whether it is the activity itself or an icon alias for it. */
+    private fun ActivityInfo.opensMain(): Boolean =
+        name == MainActivity::class.java.name || targetActivity == MainActivity::class.java.name
+
     @Test
     fun `a TV lists Flow, with the banner the launcher shows`() {
         val entry = launchers(Intent.CATEGORY_LEANBACK_LAUNCHER).firstOrNull { it.name == TvActivity::class.java.name }
@@ -36,6 +40,9 @@ class TvLauncherEntryTest {
 
     @Test
     fun `the phone keeps its own launcher entry`() {
-        assertThat(launchers(Intent.CATEGORY_LAUNCHER).map { it.name }).contains(MainActivity::class.java.name)
+        val phone = launchers(Intent.CATEGORY_LAUNCHER)
+
+        assertThat(phone).isNotEmpty()
+        assertThat(phone.all { it.opensMain() }).isTrue()
     }
 }

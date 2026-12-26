@@ -1,8 +1,10 @@
 package io.github.aedev.flow.platform
 
 import android.app.Application
+import android.app.UiModeManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -20,15 +22,27 @@ import org.robolectric.annotation.Config
 class DeviceFormFactorDetectorTest {
     private val context: Context get() = RuntimeEnvironment.getApplication()
 
+    private fun uiMode(): UiModeManager = context.getSystemService(Context.UI_MODE_SERVICE) as UiModeManager
+
     @Test
     fun `a phone stays a phone`() {
         assertThat(DeviceFormFactorDetector.detect(context)).isEqualTo(DeviceFormFactor.MOBILE)
     }
 
     @Test
-    @Config(qualifiers = "television")
     fun `a television is a TV`() {
+        shadowOf(uiMode()).setCurrentModeType(Configuration.UI_MODE_TYPE_TELEVISION)
+
         assertThat(DeviceFormFactorDetector.detect(context)).isEqualTo(DeviceFormFactor.TV)
+    }
+
+    @Test
+    fun `a desk or car dock is not a TV`() {
+        shadowOf(uiMode()).setCurrentModeType(Configuration.UI_MODE_TYPE_DESK)
+        assertThat(DeviceFormFactorDetector.detect(context)).isEqualTo(DeviceFormFactor.MOBILE)
+
+        shadowOf(uiMode()).setCurrentModeType(Configuration.UI_MODE_TYPE_CAR)
+        assertThat(DeviceFormFactorDetector.detect(context)).isEqualTo(DeviceFormFactor.MOBILE)
     }
 
     @Test
