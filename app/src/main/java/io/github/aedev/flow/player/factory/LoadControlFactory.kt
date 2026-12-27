@@ -37,11 +37,13 @@ object LoadControlFactory {
 
     /**
      * Main video player: stored user preferences, re-capped against what this device's heap can
-     * afford. The caps are applied at read time because a combination saved as valid on one device
-     * can exceed the budget on another.
+     * afford and, on a metered network, against what one video start should cost
+     * ([MeteredVideoBuffer]). The caps are applied at read time because a combination saved as valid
+     * on one device can exceed the budget on another.
      */
     fun forVideo(
         context: Context,
+        metered: Boolean,
         minMs: Int,
         maxMs: Int,
         playbackMs: Int,
@@ -50,11 +52,12 @@ object LoadControlFactory {
         val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
         val memoryClassMb = activityManager?.memoryClass ?: 256
         val budget = videoBudget(memoryClassMb, isLowRamDevice = activityManager?.isLowRamDevice == true, requestedMaxMs = maxMs)
+        val targetBufferBytes = MeteredVideoBuffer.targetBufferBytes(budget.targetBufferBytes, metered)
 
         val buffers =
             BufferDurations.sanitize(
-                minMs = minMs,
-                maxMs = maxMs,
+                minMs = MeteredVideoBuffer.minBufferMs(minMs, metered),
+                maxMs = MeteredVideoBuffer.maxBufferMs(maxMs, metered),
                 playbackMs = playbackMs,
                 rebufferMs = rebufferMs,
                 maxSafeMinMs = budget.maxSafeMinMs,
@@ -64,10 +67,10 @@ object LoadControlFactory {
         Log.d(
             TAG,
             "Buffer config: min=${buffers.minMs}ms, max=${buffers.maxMs}ms, playback=${buffers.playbackMs}ms, " +
-                "rebuffer=${buffers.rebufferMs}ms, target=${budget.targetBufferBytes / 1024 / 1024}MB, " +
-                "back=${budget.backBufferMs}ms, heap=${memoryClassMb}MB",
+                "rebuffer=${buffers.rebufferMs}ms, target=${targetBufferBytes / 1024 / 1024}MB, " +
+                "back=${budget.backBufferMs}ms, heap=${memoryClassMb}MB, metered=$metered",
         )
-        videoBufferSummary = "min=${buffers.minMs}ms target=${budget.targetBufferBytes / BYTES_PER_MB}MB"
+        videoBufferSummary = "min=${buffers.minMs}ms target=${targetBufferBytes / BYTES_PER_MB}MB metered=$metered"
 
         return build(
             minMs = buffers.minMs,
@@ -76,7 +79,7 @@ object LoadControlFactory {
             rebufferMs = buffers.rebufferMs,
             backBufferMs = budget.backBufferMs,
             retainBackBufferFromKeyframe = true,
-            targetBufferBytes = budget.targetBufferBytes,
+            targetBufferBytes = targetBufferBytes,
         )
     }
 

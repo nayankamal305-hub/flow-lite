@@ -5,6 +5,7 @@ import android.app.Application
 import android.os.Bundle
 import android.util.Log
 import io.github.aedev.flow.innertube.YouTube
+import io.github.aedev.flow.utils.NetworkState
 import io.github.aedev.flow.utils.cipher.CipherDeobfuscator
 import io.github.aedev.flow.utils.cipher.PipePipeNsigDecoder
 import io.github.aedev.flow.utils.potoken.WebPoTokenSession
@@ -18,6 +19,9 @@ import kotlinx.coroutines.launch
  * The network warm-ups that only pay off when someone is about to watch: the n-decoder player id,
  * a missing visitor id, the PoToken WebView and the player script. They wait for the first activity,
  * so a process started in the background for a worker, a widget or the media controls skips them.
+ *
+ * On a metered network the two that cost megabytes — the attestation WebView and the player script —
+ * are left to the playback that needs them, so opening the app to browse spends nothing on them.
  */
 internal class StartupWarmups(
     private val application: Application,
@@ -80,6 +84,14 @@ internal class StartupWarmups(
                     .visitorData()
                     .onSuccess { data -> if (!data.isNullOrEmpty()) YouTube.visitorData = data }
                     .onFailure { e -> Log.w(TAG, "visitorData fetch failed: ${e.message}") }
+            }
+            // On mobile data these two are the whole of a cold start's megabytes: the attestation
+            // WebView loads YouTube's own page, and a cold player script is a 3 MB download. Both are
+            // fetched on demand the moment a playback needs them, so a metered start skips them and
+            // the bytes go on a video the viewer asked for instead of on opening the app.
+            if (NetworkState.isMetered(application)) {
+                Log.d(TAG, "Metered network: attestation and player-script warm-ups left to playback")
+                return@launch
             }
             try {
                 WebPoTokenSession.prewarm()

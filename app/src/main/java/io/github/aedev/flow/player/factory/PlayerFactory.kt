@@ -59,9 +59,14 @@ class PlayerFactory {
         cachedPrefs = null
     }
 
-    /** How much of the next queued video to buffer, read each time one is queued so a Data Saver change applies. */
+    /**
+     * How much of the next queued video to buffer, read each time one is queued so a Data Saver change
+     * applies. Mobile data preloads nothing: the next video starts loading when it starts, which costs
+     * the same bytes a moment later and none at all when the viewer leaves instead of continuing.
+     */
     fun nextVideoPreloadConfiguration(context: Context): ExoPlayer.PreloadConfiguration {
-        val preloadUs = LoadControlFactory.nextVideoPreloadUs(ensurePrefs(context).bufferForPlaybackMs, NetworkState.isDataSaverOn(context))
+        val savingData = NetworkState.isDataSaverOn(context) || NetworkState.isMetered(context)
+        val preloadUs = LoadControlFactory.nextVideoPreloadUs(ensurePrefs(context).bufferForPlaybackMs, savingData)
         return if (preloadUs > 0) ExoPlayer.PreloadConfiguration(preloadUs) else ExoPlayer.PreloadConfiguration.DEFAULT
     }
 
@@ -133,6 +138,7 @@ class PlayerFactory {
         val prefs = ensurePrefs(context)
         return LoadControlFactory.forVideo(
             context = context,
+            metered = NetworkState.isMetered(context),
             minMs = prefs.minBufferMs,
             maxMs = prefs.maxBufferMs,
             playbackMs = prefs.bufferForPlaybackMs,

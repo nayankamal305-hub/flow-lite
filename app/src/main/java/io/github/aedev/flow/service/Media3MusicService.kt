@@ -561,9 +561,14 @@ class Media3MusicService : MediaLibraryService() {
 
         val renderersFactory = musicRenderers(equalizer)
 
-        // A whole song plus ten minutes already played is up to 24 MB, too much of a small heap (#2204).
+        // A whole song plus ten minutes already played is up to 24 MB, too much of a small heap (#2204),
+        // and on mobile data a whole song is several megabytes spent on a track the viewer may skip
+        // after twenty seconds: the lean window streams it instead, as YouTube Music does.
         val loadControl =
-            MusicLoadControl(LoadControlFactory.forMusic(wholeSong = !deviceTier.isSmallHeap), NetworkState.isDataSaverOn(this))
+            MusicLoadControl(
+                LoadControlFactory.forMusic(wholeSong = !deviceTier.isSmallHeap && !NetworkState.isMetered(this)),
+                NetworkState.isDataSaverOn(this),
+            )
 
         player =
             ExoPlayer

@@ -310,7 +310,9 @@ class EnhancedPlayerManager private constructor() {
             resolveStreams = { video, ctx -> resolveStreamsForVideo(video, ctx) },
             hasLocalCopy = { video -> localCopySource?.localCopyPath(video.id) != null },
             isForegroundVideo = { !audioOnlyMode.isActive },
-            isDataSaverOn = NetworkState::isDataSaverOn,
+            // Mobile data counts as saving data here: a preload of the next video is bytes spent on a
+            // video the viewer may never open, and the next video still starts loading when it starts.
+            isDataSaverOn = { ctx -> NetworkState.isDataSaverOn(ctx) || NetworkState.isMetered(ctx) },
             nextVideoPreload = { ctx -> playerFactory.nextVideoPreloadConfiguration(ctx) },
             buildMediaSource = { resolved, ctx ->
                 val videoStreams = StreamProcessor.processVideoStreams(resolved.videoStreams)
