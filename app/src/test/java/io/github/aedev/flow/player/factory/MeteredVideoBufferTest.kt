@@ -70,8 +70,8 @@ class MeteredVideoBufferTest {
                 maxMs = MeteredVideoBuffer.maxBufferMs(stockMaxMs, metered = false),
                 playbackMs = 500,
                 rebufferMs = 1_500,
-                maxSafeMinMs = 12_000,
-                maxSafeMaxMs = 45_000,
+                maxSafeMinMs = stockMinMs,
+                maxSafeMaxMs = stockMaxMs,
             )
 
         assertThat(durations.minMs).isEqualTo(stockMinMs)
